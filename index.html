@@ -28,7 +28,7 @@
     button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#efe6dd;color:#533a29}.full{width:100%}
     .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
     .preview{width:100%;aspect-ratio:9/16;max-height:430px;background:linear-gradient(145deg,#f0e4d7,#e5d0b9);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#826c59;text-align:center;padding:16px}
-    .preview img,.preview video{width:100%;height:100%;object-fit:contain;background:#1b1714}
+    .preview img,.preview video{width:100%;height:100%;object-fit:contain;background:#1b1714}.preview video{display:block;max-width:100%;max-height:100%;outline:none}.preview:has(video){padding:0;background:#1b1714}button:focus-visible,a:focus-visible{outline:3px solid #d6a56d;outline-offset:3px}
     .status{font-size:13px;color:var(--muted);line-height:1.55;margin-top:12px;min-height:38px}
     .status.good{color:var(--green)}.status.bad{color:var(--red)}
     .authbar{display:flex;gap:8px;align-items:center}.authbar span{font-size:12px;color:#e9d8c8}
@@ -42,8 +42,8 @@
   <div><div class="brand">ANIMORA<span>TOON</span></div><div class="tag">YOUR IMAGINATION, ANIMATED.</div></div>
   <div class="authbar">
     <span id="userEmail">Not signed in</span>
-    <button id="showAuth" class="secondary">Sign in / Create account</button>
-    <button id="signOut" class="secondary hidden">Sign out</button>
+    <button id="showAuth" type="button" class="secondary">Sign in / Create account</button>
+    <button id="signOut" type="button" class="secondary hidden">Sign out</button>
   </div>
 </header>
 <main class="wrap">
@@ -58,7 +58,7 @@
       <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
       <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>
     </div>
-    <div class="actions"><button id="signIn">Sign in</button><button id="signUp" class="secondary">Create account</button></div>
+    <div class="actions"><button id="signIn" type="button">Sign in</button><button id="signUp" type="button" class="secondary">Create account</button></div>
     <p class="hint">New accounts may need to confirm their email before signing in. Keep your account secure; do not share your password.</p>
     <div id="authMsg" class="status" aria-live="polite"></div>
   </section>
@@ -86,7 +86,7 @@
         <div class="field"><label for="audio">Generated audio</label><select id="audio"><option value="false">Off (lower cost)</option><option value="true">On</option></select></div>
       </div>
       <p class="hint">Current beta: one uploaded scene image produces one video clip per request. Character creation, multi-scene episodes, Filipino voice acting, audio mixing and complete episode export are planned future phases.</p>
-      <button id="generate" class="full">Generate video</button>
+      <button id="generate" type="button" class="full">Generate video</button>
       <div id="jobStatus" class="status" aria-live="polite">Sign in with the owner account to use AI generation.</div>
     </div>
 
@@ -95,7 +95,7 @@
       <div id="preview" class="preview">Your generated video will appear here.</div>
       <div class="actions">
         <a id="downloadLink" class="hidden" href="#" style="text-decoration:none"><button type="button">Download MP4</button></a>
-        <button id="checkJob" class="secondary" disabled>Check status</button>
+        <button id="checkJob" type="button" class="secondary" disabled>Check status</button>
       </div>
       <div class="status" id="resultInfo">Generated clips will be shown here.</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
@@ -109,45 +109,85 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // Replace these two placeholders with your Supabase project values.
-  // The publishable/anon key is intended for browser use. Never place service-role or FAL keys here.
+  // IMPORTANT: configure these values before publishing.
+  // Use only the Supabase Project URL and publishable/anon key here.
+  // NEVER put a service-role key or FAL_KEY in this file.
   const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL";
   const SUPABASE_ANON_KEY = "PASTE_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
-  const configured = !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
-  const supabase = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+  const configured =
+    /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(SUPABASE_URL) &&
+    !SUPABASE_ANON_KEY.includes("PASTE_") &&
+    SUPABASE_ANON_KEY.length > 20;
 
   const $ = (id) => document.getElementById(id);
+  let supabaseClient = null;
   let currentUser = null;
   let isOwner = false;
   let currentJobId = null;
+  let currentVideoUrl = null;
   let polling = null;
+  let previewObjectUrl = null;
 
-  function message(id, text, kind="") {
-    $(id).textContent = text;
-    $(id).className = "status " + kind;
+  function message(id, text, kind = "") {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = "status " + kind;
+  }
+
+  function stopPolling() {
+    if (polling) clearInterval(polling);
+    polling = null;
+  }
+
+  function setPreviewMessage(text) {
+    const preview = $("preview");
+    preview.replaceChildren(document.createTextNode(text));
   }
 
   function applyAccessState(user, owner) {
     currentUser = user || null;
     isOwner = !!user && !!owner;
-    $("userEmail").textContent = user ? user.email : "Not signed in";
+
+    $("userEmail").textContent = user ? (user.email || "Signed in") : "Not signed in";
     $("showAuth").classList.toggle("hidden", !!user);
     $("signOut").classList.toggle("hidden", !user);
     $("authCard").classList.add("hidden");
-    $("generate").disabled = !isOwner;
-    $("sceneImage").disabled = !isOwner;
-    $("prompt").disabled = !isOwner;
-    $("storyTitle").disabled = !isOwner;
-    $("duration").disabled = !isOwner;
-    $("audio").disabled = !isOwner;
+
+    const ownerControls = ["generate", "sceneImage", "prompt", "storyTitle", "duration", "audio"];
+    ownerControls.forEach(id => { $(id).disabled = !isOwner; });
 
     if (!user) {
-      message("jobStatus", "Sign in with the owner account to use AI generation.");
+      message("jobStatus", "Sign in with the authorized owner account to use AI generation.");
     } else if (!isOwner) {
       message("jobStatus", "Viewer access only. AI generation is reserved for the authorized AnimoraToon owner.", "bad");
     } else {
-      message("jobStatus", "Owner access verified. Upload a scene image to begin.");
+      message("jobStatus", "Owner access verified. Upload a scene image to begin.", "good");
     }
+  }
+
+  async function callJob(body) {
+    if (!supabaseClient) throw new Error("Supabase is not configured. Add your Project URL and publishable/anon key in index.html.");
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session?.access_token) throw new Error("Your session has expired. Please sign in again.");
+
+    const response = await fetch(SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/video-job", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + session.access_token,
+        "apikey": SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify(body)
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = typeof result.error === "string" ? result.error :
+        (typeof result.message === "string" ? result.message : "Request failed (HTTP " + response.status + ").");
+      throw new Error(detail);
+    }
+    return result;
   }
 
   async function refreshAccess(user) {
@@ -157,60 +197,117 @@
     }
     applyAccessState(user, false);
     try {
-      const result = await callJob({action:"access"});
+      const result = await callJob({ action: "access" });
       applyAccessState(user, result.is_owner === true);
     } catch (error) {
       applyAccessState(user, false);
-      message("jobStatus", error.message || "Could not verify owner access.", "bad");
+      message("jobStatus", "Could not verify owner access: " + error.message, "bad");
     }
   }
 
   async function init() {
     if (!configured) {
-      message("jobStatus", "Setup needed: add your Supabase URL and publishable/anon key in index.html.", "bad");
-      $("authCard").classList.remove("hidden");
+      $("showAuth").disabled = false;
+      $("authCard").classList.add("hidden");
       $("generate").disabled = true;
       $("sceneImage").disabled = true;
+      message("jobStatus", "Setup required: this HTML still contains Supabase placeholders. Add your real Project URL and publishable/anon key before sign-in or video generation.", "bad");
       return;
     }
-    const {data:{session}} = await supabase.auth.getSession();
-    await refreshAccess(session?.user || null);
-    supabase.auth.onAuthStateChange((_event, session) => {
-      setTimeout(() => refreshAccess(session?.user || null), 0);
-    });
+
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      message("jobStatus", "Supabase library did not load. Check your internet connection or CDN access, then refresh.", "bad");
+      return;
+    }
+
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    try {
+      const { data: { session }, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      await refreshAccess(session?.user || null);
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => refreshAccess(session?.user || null), 0);
+      });
+    } catch (error) {
+      message("jobStatus", "Supabase initialization failed: " + error.message, "bad");
+    }
   }
 
-  $("showAuth").onclick = () => $("authCard").classList.toggle("hidden");
+  $("showAuth").addEventListener("click", () => {
+    if (!configured) {
+      message("jobStatus", "Sign-in is unavailable until the real Supabase Project URL and publishable/anon key are added to index.html.", "bad");
+      return;
+    }
+    $("authCard").classList.toggle("hidden");
+    if (!$("authCard").classList.contains("hidden")) {
+      $("authCard").scrollIntoView({ behavior: "smooth", block: "center" });
+      $("email").focus({ preventScroll: true });
+    }
+  });
 
-  $("signIn").onclick = async () => {
-    const {error} = await supabase.auth.signInWithPassword({
-      email:$("email").value.trim(),
-      password:$("password").value
-    });
-    message("authMsg", error ? error.message : "Signed in. Checking account permissions...", error ? "bad" : "good");
-  };
+  $("signIn").addEventListener("click", async () => {
+    try {
+      if (!supabaseClient) throw new Error("Supabase is not configured. Add the Project URL and publishable/anon key first.");
+      const email = $("email").value.trim();
+      const password = $("password").value;
+      if (!email || !password) throw new Error("Enter your email and password.");
+      $("signIn").disabled = true;
+      message("authMsg", "Signing in...");
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      message("authMsg", "Signed in. Verifying owner access...", "good");
+      await refreshAccess(data.user);
+    } catch (error) {
+      message("authMsg", error.message || "Sign-in failed.", "bad");
+    } finally {
+      $("signIn").disabled = false;
+    }
+  });
 
-  $("signUp").onclick = async () => {
-    const {data,error} = await supabase.auth.signUp({
-      email:$("email").value.trim(),
-      password:$("password").value
-    });
-    message(
-      "authMsg",
-      error ? error.message : (data.session
-        ? "Account created. This account will have viewer access unless the owner authorizes it in Supabase."
-        : "Account created. Check your email to confirm, then sign in. Only the authorized owner can generate videos."),
-      error ? "bad" : "good"
-    );
-  };
+  $("signUp").addEventListener("click", async () => {
+    try {
+      if (!supabaseClient) throw new Error("Supabase is not configured. Add the Project URL and publishable/anon key first.");
+      const email = $("email").value.trim();
+      const password = $("password").value;
+      if (!email || !password) throw new Error("Enter your email and password.");
+      if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
+      $("signUp").disabled = true;
+      message("authMsg", "Creating account...");
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) throw error;
+      if (data.session && data.user) {
+        message("authMsg", "Account created. This account has viewer access unless its UID is configured as the owner.", "good");
+        await refreshAccess(data.user);
+      } else {
+        message("authMsg", "Account created. Check your email to confirm, then sign in. Only the authorized owner can generate videos.", "good");
+      }
+    } catch (error) {
+      message("authMsg", error.message || "Account creation failed.", "bad");
+    } finally {
+      $("signUp").disabled = false;
+    }
+  });
 
-  $("signOut").onclick = async () => {
-    await supabase.auth.signOut();
-    applyAccessState(null, false);
-  };
+  $("signOut").addEventListener("click", async () => {
+    try {
+      stopPolling();
+      if (supabaseClient) {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) throw error;
+      }
+      currentJobId = null;
+      currentVideoUrl = null;
+      applyAccessState(null, false);
+      setPreviewMessage("Your generated video will appear here.");
+      $("downloadLink").classList.add("hidden");
+      $("checkJob").disabled = true;
+    } catch (error) {
+      message("jobStatus", "Sign out failed: " + error.message, "bad");
+    }
+  });
 
-  $("sceneImage").onchange = () => {
-    const file = $("sceneImage").files[0];
+  $("sceneImage").addEventListener("change", () => {
+    const file = $("sceneImage").files?.[0];
     if (!file) return;
     const allowed = ["image/png", "image/jpeg", "image/webp"];
     if (!allowed.includes(file.type)) {
@@ -218,48 +315,34 @@
       $("sceneImage").value = "";
       return;
     }
-    if (file.size > 10*1024*1024) {
+    if (file.size > 10 * 1024 * 1024) {
       message("jobStatus", "Image is larger than 10 MB.", "bad");
       $("sceneImage").value = "";
       return;
     }
-    const url = URL.createObjectURL(file);
-    $("preview").innerHTML = "";
+
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = URL.createObjectURL(file);
     const img = document.createElement("img");
-    img.src = url;
+    img.src = previewObjectUrl;
     img.alt = "Selected scene image";
-    $("preview").append(img);
+    const preview = $("preview");
+    preview.replaceChildren(img);
     $("downloadLink").classList.add("hidden");
+    currentVideoUrl = null;
     message("jobStatus", "Image selected. Ready to generate.");
-  };
+  });
 
-  async function callJob(body) {
-    const {data:{session}} = await supabase.auth.getSession();
-    if (!session?.access_token) throw new Error("Please sign in first.");
-    const response = await fetch(SUPABASE_URL + "/functions/v1/video-job", {
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json",
-        "Authorization":"Bearer " + session.access_token,
-        "apikey":SUPABASE_ANON_KEY
-      },
-      body:JSON.stringify(body)
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "Request failed.");
-    return result;
-  }
-
-  $("generate").onclick = async () => {
+  $("generate").addEventListener("click", async () => {
     try {
       if (!currentUser) throw new Error("Please sign in first.");
       if (!isOwner) throw new Error("Only the authorized AnimoraToon owner can generate videos.");
-      const file = $("sceneImage").files[0];
+      const file = $("sceneImage").files?.[0];
       if (!file) throw new Error("Please upload a scene image first.");
-      if (file.size > 10*1024*1024) throw new Error("Image is larger than 10 MB.");
       const prompt = $("prompt").value.trim();
       if (prompt.length < 10) throw new Error("Please write a more detailed animation prompt.");
 
+      stopPolling();
       $("generate").disabled = true;
       $("checkJob").disabled = true;
       $("downloadLink").classList.add("hidden");
@@ -267,106 +350,129 @@
 
       const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
       const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
-      const {error:uploadError} = await supabase.storage.from("scene-images").upload(
-        path, file, {contentType:file.type, upsert:false}
+      const { error: uploadError } = await supabaseClient.storage.from("scene-images").upload(
+        path, file, { contentType: file.type, upsert: false }
       );
       if (uploadError) throw uploadError;
 
-      const {data:{publicUrl}} = supabase.storage.from("scene-images").getPublicUrl(path);
+      const { data: { publicUrl } } = supabaseClient.storage.from("scene-images").getPublicUrl(path);
       message("jobStatus", "Submitting video request to AI provider...");
       const result = await callJob({
-        action:"submit",
-        title:$("storyTitle").value.trim(),
+        action: "submit",
+        title: $("storyTitle").value.trim(),
         prompt,
-        image_url:publicUrl,
-        duration:$("duration").value,
-        generate_audio:$("audio").value === "true"
+        image_url: publicUrl,
+        duration: $("duration").value,
+        generate_audio: $("audio").value === "true"
       });
+
+      if (!result.job_id) throw new Error("The video service did not return a job ID.");
       currentJobId = result.job_id;
       $("checkJob").disabled = false;
-      message("jobStatus", "Request submitted. Waiting for AI generation...");
-      if (polling) clearInterval(polling);
+      message("jobStatus", "Request submitted. Waiting for AI generation...", "good");
       await poll();
       if (currentJobId && !polling && $("generate").disabled) {
         polling = setInterval(poll, 8000);
       }
     } catch (error) {
-      message("jobStatus", error.message || "Something went wrong.", "bad");
+      message("jobStatus", error.message || "Video generation could not start.", "bad");
       $("generate").disabled = !isOwner;
+      $("checkJob").disabled = !currentJobId;
     }
-  };
+  });
 
   async function poll() {
     if (!currentJobId) return;
     try {
-      const result = await callJob({action:"status", job_id:currentJobId});
-      const status = result.provider_status || result.status;
+      const result = await callJob({ action: "status", job_id: currentJobId });
+      const status = String(result.provider_status || result.status || "").toUpperCase();
+
       if (status === "COMPLETED" && result.video_url) {
-        if (polling) clearInterval(polling);
-        polling = null;
-        $("preview").innerHTML = "";
+        stopPolling();
+        currentVideoUrl = result.video_url;
+
         const video = document.createElement("video");
-        video.src = result.video_url;
         video.controls = true;
         video.playsInline = true;
-        $("preview").append(video);
+        video.preload = "metadata";
+        video.setAttribute("playsinline", "");
+        video.setAttribute("webkit-playsinline", "");
+        video.src = currentVideoUrl;
+        video.addEventListener("error", () => {
+          message("resultInfo", "The video URL was returned, but the browser could not play it. Try downloading the MP4.", "bad");
+        });
+
+        $("preview").replaceChildren(video);
+        video.load();
         $("downloadLink").classList.remove("hidden");
         message("jobStatus", "Video generation completed!", "good");
-        $("resultInfo").textContent = "Your MP4 is ready. Use Download MP4 to save it.";
+        $("resultInfo").textContent = "Your MP4 is ready. Use the video controls to play, pause and seek, or download it.";
         $("generate").disabled = !isOwner;
         $("checkJob").disabled = false;
-      } else if (status === "FAILED" || status === "ERROR" || status === "CANCELLED") {
-        if (polling) clearInterval(polling);
-        polling = null;
+        return;
+      }
+
+      if (["FAILED", "ERROR", "CANCELLED"].includes(status)) {
+        stopPolling();
         message("jobStatus", result.error || "Generation failed.", "bad");
         $("generate").disabled = !isOwner;
-      } else {
-        message("jobStatus", status === "IN_QUEUE"
-          ? "Your request is in the queue..."
-          : "AI is generating your video...");
+        $("checkJob").disabled = false;
+        return;
       }
+
+      message("jobStatus", status === "IN_QUEUE"
+        ? "Your request is in the queue..."
+        : "AI is generating your video...");
+      $("generate").disabled = true;
     } catch (error) {
-      message("jobStatus", error.message || "Could not check status.", "bad");
-      if (polling) clearInterval(polling);
-      polling = null;
+      stopPolling();
+      message("jobStatus", "Status check failed: " + error.message, "bad");
       $("generate").disabled = !isOwner;
     }
   }
 
-  $("checkJob").onclick = poll;
+  $("checkJob").addEventListener("click", poll);
 
-  $("downloadLink").onclick = async (event) => {
+  $("downloadLink").addEventListener("click", async (event) => {
     event.preventDefault();
     try {
       if (!isOwner) throw new Error("Only the authorized owner can download beta-generated videos.");
-      const {data:{session}} = await supabase.auth.getSession();
+      if (!currentJobId) throw new Error("There is no completed video to download.");
+
+      const { data: { session } } = await supabaseClient.auth.getSession();
       if (!session?.access_token) throw new Error("Please sign in again.");
-      const response = await fetch(SUPABASE_URL + "/functions/v1/video-job", {
-        method:"POST",
-        headers:{
-          "Content-Type":"application/json",
-          "Authorization":"Bearer " + session.access_token,
-          "apikey":SUPABASE_ANON_KEY
+
+      message("resultInfo", "Preparing your MP4 download...");
+      const response = await fetch(SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/video-job", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + session.access_token,
+          "apikey": SUPABASE_ANON_KEY
         },
-        body:JSON.stringify({action:"download", job_id:currentJobId})
+        body: JSON.stringify({ action: "download", job_id: currentJobId })
       });
+
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
-        throw new Error(err.error || "MP4 download failed.");
+        throw new Error(err.error || "MP4 download failed (HTTP " + response.status + ").");
       }
+
       const blob = await response.blob();
+      if (!blob.size) throw new Error("The video download was empty.");
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = blobUrl;
-      a.download = "animoratoon-video.mp4";
-      document.body.append(a);
+      a.download = "animoratoon-video-" + currentJobId.slice(0, 8) + ".mp4";
+      document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 120000);
+      message("resultInfo", "MP4 download started.", "good");
     } catch (error) {
       message("resultInfo", error.message || "Could not download MP4.", "bad");
     }
-  };
+  });
 
   init();
 </script>
