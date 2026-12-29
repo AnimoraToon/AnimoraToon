@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#211811">
-  <title>Sticky AI Studio — AI Stickman Video Generator</title>
+  <title>AnimoraToon — Your Imagination, Animated.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -39,7 +39,7 @@
 </head>
 <body>
 <header>
-  <div><div class="brand">STICKY <span>AI</span> STUDIO</div><div class="tag">CREATE · ANIMATE · EXPORT</div></div>
+  <div><div class="brand">ANIMORA<span>TOON</span></div><div class="tag">YOUR IMAGINATION, ANIMATED.</div></div>
   <div class="authbar">
     <span id="userEmail">Not signed in</span>
     <button id="showAuth" class="secondary">Sign in / Create account</button>
@@ -48,8 +48,8 @@
 </header>
 <main class="wrap">
   <section class="hero">
-    <div><h1>Turn your stickman story into video.</h1><p>Create a short animated scene from your own character image. Upload a scene, describe the movement, generate an MP4, and download it when ready.</p></div>
-    <div class="pill">PUBLIC BETA · IMAGE TO VIDEO</div>
+    <div><h1>Bring your cartoon stories to life.</h1><p>Create an animated scene from your own character or scene image. Describe the movement, generate a video clip, then preview and download your MP4.</p></div>
+    <div class="pill">PERSONAL FREE BETA · OWNER-ONLY GENERATION</div>
   </section>
 
   <section id="authCard" class="card hidden" style="margin-bottom:20px">
@@ -68,11 +68,11 @@
       <h2>01 · Create your scene</h2>
       <div class="field">
         <label for="storyTitle">Project / scene title</label>
-        <input id="storyTitle" maxlength="80" value="My Stickman Story" placeholder="e.g. The Giant Cassava">
+        <input id="storyTitle" maxlength="80" value="The Biggest Cassava Harvest" placeholder="e.g. The Giant Cassava">
       </div>
       <div class="field">
         <label for="prompt">Animation prompt</label>
-        <textarea id="prompt" maxlength="1800" placeholder="Describe what should move, the character's action, camera movement, and mood...">Two simple white-headed cartoon stickmen in a colorful countryside farm. The character in a red shirt points excitedly at a giant cassava plant while the character in a white shirt looks surprised. Gentle body movement, expressive gestures, subtle camera push-in, consistent character design, clean 2D cartoon illustration with subtle 2.5D depth.</textarea>
+        <textarea id="prompt" maxlength="1800" placeholder="Describe what should move, the character's action, camera movement, and mood...">Two original 3D cartoon characters in a colorful Philippine countryside farm. RED, wearing a red shirt and black shorts, points excitedly at a giant cassava plant while WHITE, wearing a white shirt and black shorts, looks surprised. Gentle body movement, expressive gestures, subtle camera push-in, consistent character design, cheerful family-friendly 3D cartoon movie style.</textarea>
       </div>
       <div class="field">
         <label for="sceneImage">Upload your scene image</label>
@@ -85,9 +85,9 @@
         <div class="field"><label for="duration">Clip duration</label><select id="duration"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option></select></div>
         <div class="field"><label for="audio">Generated audio</label><select id="audio"><option value="false">Off (lower cost)</option><option value="true">On</option></select></div>
       </div>
-      <p class="hint">The AI animates one uploaded image into one clip. Longer stories can be built by generating several scenes and combining the clips in a later release.</p>
+      <p class="hint">Current beta: one uploaded scene image produces one video clip per request. Character creation, multi-scene episodes, Filipino voice acting, audio mixing and complete episode export are planned future phases.</p>
       <button id="generate" class="full">Generate video</button>
-      <div id="jobStatus" class="status" aria-live="polite">Sign in, upload a scene image, then generate.</div>
+      <div id="jobStatus" class="status" aria-live="polite">Sign in with the owner account to use AI generation.</div>
     </div>
 
     <aside class="card">
@@ -100,16 +100,17 @@
       <div class="status" id="resultInfo">Generated clips will be shown here.</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <h2>How it works</h2>
-      <p class="hint">1. Sign in to your account.<br>2. Upload a character or scene image.<br>3. Describe the movement.<br>4. Generate and wait for the result.<br>5. Preview and download the MP4.</p>
-      <p class="hint"><strong>Cost notice:</strong> AI generation uses paid third-party compute. The site owner must fund the provider account. Public launch should use per-user quotas and/or paid credits.</p>
+      <p class="hint">1. Sign in with the owner account.<br>2. Upload a character or scene image.<br>3. Describe the movement.<br>4. Start the AI generation.<br>5. Preview and download the MP4.</p>
+      <p class="hint"><strong>Beta access:</strong> The website is publicly viewable, but AI generation is restricted and verified by the backend for the owner account only. AI generation uses third-party compute and may incur provider charges. No generation starts automatically.</p>
     </aside>
   </section>
 </main>
-<footer>Sticky AI Studio · Independent project · Do not upload content you do not have rights to use.</footer>
+<footer>AnimoraToon · Your Imagination, Animated. · Independent project · Upload only content you have rights to use.</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // STEP 2: Replace these two placeholders with your Supabase project values.
+  // Replace these two placeholders with your Supabase project values.
+  // The publishable/anon key is intended for browser use. Never place service-role or FAL keys here.
   const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL";
   const SUPABASE_ANON_KEY = "PASTE_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
   const configured = !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
@@ -117,131 +118,256 @@
 
   const $ = (id) => document.getElementById(id);
   let currentUser = null;
+  let isOwner = false;
   let currentJobId = null;
   let polling = null;
 
-  function message(id, text, kind="") { $(id).textContent = text; $(id).className = "status " + kind; }
-  function setSignedIn(user) {
-    currentUser = user;
+  function message(id, text, kind="") {
+    $(id).textContent = text;
+    $(id).className = "status " + kind;
+  }
+
+  function applyAccessState(user, owner) {
+    currentUser = user || null;
+    isOwner = !!user && !!owner;
     $("userEmail").textContent = user ? user.email : "Not signed in";
     $("showAuth").classList.toggle("hidden", !!user);
     $("signOut").classList.toggle("hidden", !user);
     $("authCard").classList.add("hidden");
-    $("generate").disabled = !user;
-    if (!user) message("jobStatus", "Sign in, upload a scene image, then generate.");
+    $("generate").disabled = !isOwner;
+    $("sceneImage").disabled = !isOwner;
+    $("prompt").disabled = !isOwner;
+    $("storyTitle").disabled = !isOwner;
+    $("duration").disabled = !isOwner;
+    $("audio").disabled = !isOwner;
+
+    if (!user) {
+      message("jobStatus", "Sign in with the owner account to use AI generation.");
+    } else if (!isOwner) {
+      message("jobStatus", "Viewer access only. AI generation is reserved for the authorized AnimoraToon owner.", "bad");
+    } else {
+      message("jobStatus", "Owner access verified. Upload a scene image to begin.");
+    }
   }
+
+  async function refreshAccess(user) {
+    if (!user) {
+      applyAccessState(null, false);
+      return;
+    }
+    applyAccessState(user, false);
+    try {
+      const result = await callJob({action:"access"});
+      applyAccessState(user, result.is_owner === true);
+    } catch (error) {
+      applyAccessState(user, false);
+      message("jobStatus", error.message || "Could not verify owner access.", "bad");
+    }
+  }
+
   async function init() {
     if (!configured) {
       message("jobStatus", "Setup needed: add your Supabase URL and publishable/anon key in index.html.", "bad");
       $("authCard").classList.remove("hidden");
       $("generate").disabled = true;
+      $("sceneImage").disabled = true;
       return;
     }
     const {data:{session}} = await supabase.auth.getSession();
-    setSignedIn(session?.user || null);
-    supabase.auth.onAuthStateChange((_event, session) => setSignedIn(session?.user || null));
+    await refreshAccess(session?.user || null);
+    supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => refreshAccess(session?.user || null), 0);
+    });
   }
+
   $("showAuth").onclick = () => $("authCard").classList.toggle("hidden");
+
   $("signIn").onclick = async () => {
-    const {error} = await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
-    message("authMsg", error ? error.message : "Signed in.", error ? "bad" : "good");
+    const {error} = await supabase.auth.signInWithPassword({
+      email:$("email").value.trim(),
+      password:$("password").value
+    });
+    message("authMsg", error ? error.message : "Signed in. Checking account permissions...", error ? "bad" : "good");
   };
+
   $("signUp").onclick = async () => {
-    const {data,error} = await supabase.auth.signUp({email:$("email").value.trim(),password:$("password").value});
-    message("authMsg", error ? error.message : (data.session ? "Account created and signed in." : "Account created. Check your email to confirm, then sign in."), error ? "bad" : "good");
+    const {data,error} = await supabase.auth.signUp({
+      email:$("email").value.trim(),
+      password:$("password").value
+    });
+    message(
+      "authMsg",
+      error ? error.message : (data.session
+        ? "Account created. This account will have viewer access unless the owner authorizes it in Supabase."
+        : "Account created. Check your email to confirm, then sign in. Only the authorized owner can generate videos."),
+      error ? "bad" : "good"
+    );
   };
-  $("signOut").onclick = async () => { await supabase.auth.signOut(); setSignedIn(null); };
+
+  $("signOut").onclick = async () => {
+    await supabase.auth.signOut();
+    applyAccessState(null, false);
+  };
+
   $("sceneImage").onchange = () => {
     const file = $("sceneImage").files[0];
     if (!file) return;
-    if (file.size > 10*1024*1024) { message("jobStatus","Image is larger than 10 MB.","bad"); $("sceneImage").value=""; return; }
+    const allowed = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      message("jobStatus", "Please choose a PNG, JPG or WEBP image.", "bad");
+      $("sceneImage").value = "";
+      return;
+    }
+    if (file.size > 10*1024*1024) {
+      message("jobStatus", "Image is larger than 10 MB.", "bad");
+      $("sceneImage").value = "";
+      return;
+    }
     const url = URL.createObjectURL(file);
     $("preview").innerHTML = "";
-    const img = document.createElement("img"); img.src = url; img.alt = "Selected scene image"; $("preview").append(img);
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = "Selected scene image";
+    $("preview").append(img);
     $("downloadLink").classList.add("hidden");
-    message("jobStatus","Image selected. Sign in and generate when ready.");
+    message("jobStatus", "Image selected. Ready to generate.");
   };
+
   async function callJob(body) {
     const {data:{session}} = await supabase.auth.getSession();
+    if (!session?.access_token) throw new Error("Please sign in first.");
     const response = await fetch(SUPABASE_URL + "/functions/v1/video-job", {
       method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_ANON_KEY},
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer " + session.access_token,
+        "apikey":SUPABASE_ANON_KEY
+      },
       body:JSON.stringify(body)
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Request failed");
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Request failed.");
     return result;
   }
+
   $("generate").onclick = async () => {
     try {
       if (!currentUser) throw new Error("Please sign in first.");
+      if (!isOwner) throw new Error("Only the authorized AnimoraToon owner can generate videos.");
       const file = $("sceneImage").files[0];
       if (!file) throw new Error("Please upload a scene image first.");
+      if (file.size > 10*1024*1024) throw new Error("Image is larger than 10 MB.");
       const prompt = $("prompt").value.trim();
       if (prompt.length < 10) throw new Error("Please write a more detailed animation prompt.");
-      $("generate").disabled = true; $("checkJob").disabled = true;
+
+      $("generate").disabled = true;
+      $("checkJob").disabled = true;
       $("downloadLink").classList.add("hidden");
-      message("jobStatus","Uploading image...");
+      message("jobStatus", "Uploading image...");
+
       const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
       const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
-      const {error:uploadError} = await supabase.storage.from("scene-images").upload(path,file,{contentType:file.type,upsert:false});
+      const {error:uploadError} = await supabase.storage.from("scene-images").upload(
+        path, file, {contentType:file.type, upsert:false}
+      );
       if (uploadError) throw uploadError;
+
       const {data:{publicUrl}} = supabase.storage.from("scene-images").getPublicUrl(path);
-      message("jobStatus","Submitting video request to AI provider...");
-      const result = await callJob({action:"submit",title:$("storyTitle").value.trim(),prompt,image_url:publicUrl,duration:$("duration").value,generate_audio:$("audio").value==="true"});
+      message("jobStatus", "Submitting video request to AI provider...");
+      const result = await callJob({
+        action:"submit",
+        title:$("storyTitle").value.trim(),
+        prompt,
+        image_url:publicUrl,
+        duration:$("duration").value,
+        generate_audio:$("audio").value === "true"
+      });
       currentJobId = result.job_id;
       $("checkJob").disabled = false;
-      message("jobStatus","Request submitted. Waiting for AI generation...");
-      poll();
-    } catch (e) {
-      message("jobStatus",e.message || "Something went wrong.","bad");
-      $("generate").disabled = false;
+      message("jobStatus", "Request submitted. Waiting for AI generation...");
+      if (polling) clearInterval(polling);
+      await poll();
+      if (currentJobId && !polling && $("generate").disabled) {
+        polling = setInterval(poll, 8000);
+      }
+    } catch (error) {
+      message("jobStatus", error.message || "Something went wrong.", "bad");
+      $("generate").disabled = !isOwner;
     }
   };
+
   async function poll() {
     if (!currentJobId) return;
     try {
-      const result = await callJob({action:"status",job_id:currentJobId});
+      const result = await callJob({action:"status", job_id:currentJobId});
       const status = result.provider_status || result.status;
       if (status === "COMPLETED" && result.video_url) {
-        clearInterval(polling); polling = null;
+        if (polling) clearInterval(polling);
+        polling = null;
         $("preview").innerHTML = "";
-        const video = document.createElement("video"); video.src=result.video_url; video.controls=true; video.playsInline=true; $("preview").append(video);
-        $("downloadLink").href=result.video_url; $("downloadLink").classList.remove("hidden");
-        message("jobStatus","Video generation completed!","good");
+        const video = document.createElement("video");
+        video.src = result.video_url;
+        video.controls = true;
+        video.playsInline = true;
+        $("preview").append(video);
+        $("downloadLink").classList.remove("hidden");
+        message("jobStatus", "Video generation completed!", "good");
         $("resultInfo").textContent = "Your MP4 is ready. Use Download MP4 to save it.";
-        $("generate").disabled = false; $("checkJob").disabled = false;
-      } else if (status === "FAILED") {
-        clearInterval(polling); polling=null;
-        message("jobStatus",result.error || "Generation failed.","bad");
-        $("generate").disabled=false;
+        $("generate").disabled = !isOwner;
+        $("checkJob").disabled = false;
+      } else if (status === "FAILED" || status === "ERROR" || status === "CANCELLED") {
+        if (polling) clearInterval(polling);
+        polling = null;
+        message("jobStatus", result.error || "Generation failed.", "bad");
+        $("generate").disabled = !isOwner;
       } else {
-        message("jobStatus",status === "IN_QUEUE" ? "Your request is in the queue..." : "AI is generating your video...");
+        message("jobStatus", status === "IN_QUEUE"
+          ? "Your request is in the queue..."
+          : "AI is generating your video...");
       }
-    } catch(e) { message("jobStatus",e.message || "Could not check status.","bad"); }
+    } catch (error) {
+      message("jobStatus", error.message || "Could not check status.", "bad");
+      if (polling) clearInterval(polling);
+      polling = null;
+      $("generate").disabled = !isOwner;
+    }
   }
+
   $("checkJob").onclick = poll;
+
   $("downloadLink").onclick = async (event) => {
     event.preventDefault();
     try {
+      if (!isOwner) throw new Error("Only the authorized owner can download beta-generated videos.");
       const {data:{session}} = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Please sign in again.");
       const response = await fetch(SUPABASE_URL + "/functions/v1/video-job", {
         method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_ANON_KEY},
-        body:JSON.stringify({action:"download",job_id:currentJobId})
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":"Bearer " + session.access_token,
+          "apikey":SUPABASE_ANON_KEY
+        },
+        body:JSON.stringify({action:"download", job_id:currentJobId})
       });
       if (!response.ok) {
-        const err = await response.json().catch(()=>({}));
+        const err = await response.json().catch(() => ({}));
         throw new Error(err.error || "MP4 download failed.");
       }
       const blob = await response.blob();
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = blobUrl; a.download = "sticky-ai-video.mp4";
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(()=>URL.revokeObjectURL(blobUrl), 60000);
-    } catch(e) { message("resultInfo",e.message || "Could not download MP4.","bad"); }
+      a.href = blobUrl;
+      a.download = "animoratoon-video.mp4";
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (error) {
+      message("resultInfo", error.message || "Could not download MP4.", "bad");
+    }
   };
+
   init();
 </script>
 </body>
