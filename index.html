@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#211811">
+  <title>Sticky AI Studio — AI Stickman Video Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--ink:#211811;--muted:#76685e;--cream:#fbf7f1;--paper:#fffdf9;--line:#eadfd3;--brown:#795239;--gold:#d6a56d;--green:#287653;--red:#b34a3e}
+    *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:"DM Sans",sans-serif}
+    header{background:var(--ink);color:#fff;padding:18px max(20px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{font:800 22px Outfit,sans-serif;letter-spacing:.03em}.brand span{color:#e5bd8c}
+    .tag{font-size:11px;letter-spacing:.16em;color:#d7c4b4;margin-top:3px}
+    .wrap{max-width:1120px;margin:34px auto;padding:0 20px}
+    .hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:22px}.hero h1{font:700 clamp(27px,4vw,40px) Outfit;margin:0 0 8px}.hero p{color:var(--muted);margin:0;max-width:650px;line-height:1.55}
+    .pill{background:#f0e4d7;color:#65452e;padding:8px 12px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+    .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(290px,.8fr);gap:20px}
+    .card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 28px #3b26100a}
+    h2{font:700 19px Outfit;margin:0 0 16px}.field{margin:0 0 15px}label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+    input,textarea,select{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px 13px;background:#fff;font:14px "DM Sans";color:var(--ink);outline:none}
+    textarea{min-height:108px;resize:vertical;line-height:1.5}input:focus,textarea:focus,select:focus{border-color:var(--brown);box-shadow:0 0 0 3px #79523918}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .upload{border:1.5px dashed #cbb7a3;background:#fcf8f3;border-radius:13px;padding:17px;text-align:center}
+    .upload small{display:block;color:var(--muted);margin-top:6px}
+    button{border:0;border-radius:11px;padding:12px 16px;background:var(--brown);color:white;font:700 14px "DM Sans";cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#efe6dd;color:#533a29}.full{width:100%}
+    .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+    .preview{width:100%;aspect-ratio:9/16;max-height:430px;background:linear-gradient(145deg,#f0e4d7,#e5d0b9);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#826c59;text-align:center;padding:16px}
+    .preview img,.preview video{width:100%;height:100%;object-fit:contain;background:#1b1714}
+    .status{font-size:13px;color:var(--muted);line-height:1.55;margin-top:12px;min-height:38px}
+    .status.good{color:var(--green)}.status.bad{color:var(--red)}
+    .authbar{display:flex;gap:8px;align-items:center}.authbar span{font-size:12px;color:#e9d8c8}
+    .hidden{display:none!important}.hint{font-size:12px;color:var(--muted);line-height:1.5}
+    footer{text-align:center;padding:28px 20px 40px;color:#88796d;font-size:12px}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.row{grid-template-columns:1fr}header{padding:15px 18px}.authbar{flex-wrap:wrap;justify-content:end}}
+  </style>
+</head>
+<body>
+<header>
+  <div><div class="brand">STICKY <span>AI</span> STUDIO</div><div class="tag">CREATE · ANIMATE · EXPORT</div></div>
+  <div class="authbar">
+    <span id="userEmail">Not signed in</span>
+    <button id="showAuth" class="secondary">Sign in / Create account</button>
+    <button id="signOut" class="secondary hidden">Sign out</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div><h1>Turn your stickman story into video.</h1><p>Create a short animated scene from your own character image. Upload a scene, describe the movement, generate an MP4, and download it when ready.</p></div>
+    <div class="pill">PUBLIC BETA · IMAGE TO VIDEO</div>
+  </section>
+
+  <section id="authCard" class="card hidden" style="margin-bottom:20px">
+    <h2>Your account</h2>
+    <div class="row">
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>
+    </div>
+    <div class="actions"><button id="signIn">Sign in</button><button id="signUp" class="secondary">Create account</button></div>
+    <p class="hint">New accounts may need to confirm their email before signing in. Keep your account secure; do not share your password.</p>
+    <div id="authMsg" class="status" aria-live="polite"></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>01 · Create your scene</h2>
+      <div class="field">
+        <label for="storyTitle">Project / scene title</label>
+        <input id="storyTitle" maxlength="80" value="My Stickman Story" placeholder="e.g. The Giant Cassava">
+      </div>
+      <div class="field">
+        <label for="prompt">Animation prompt</label>
+        <textarea id="prompt" maxlength="1800" placeholder="Describe what should move, the character's action, camera movement, and mood...">Two simple white-headed cartoon stickmen in a colorful countryside farm. The character in a red shirt points excitedly at a giant cassava plant while the character in a white shirt looks surprised. Gentle body movement, expressive gestures, subtle camera push-in, consistent character design, clean 2D cartoon illustration with subtle 2.5D depth.</textarea>
+      </div>
+      <div class="field">
+        <label for="sceneImage">Upload your scene image</label>
+        <div class="upload">
+          <input id="sceneImage" type="file" accept="image/png,image/jpeg,image/webp">
+          <small>PNG, JPG or WEBP · minimum 300 × 300 px · maximum 10 MB</small>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="duration">Clip duration</label><select id="duration"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option></select></div>
+        <div class="field"><label for="audio">Generated audio</label><select id="audio"><option value="false">Off (lower cost)</option><option value="true">On</option></select></div>
+      </div>
+      <p class="hint">The AI animates one uploaded image into one clip. Longer stories can be built by generating several scenes and combining the clips in a later release.</p>
+      <button id="generate" class="full">Generate video</button>
+      <div id="jobStatus" class="status" aria-live="polite">Sign in, upload a scene image, then generate.</div>
+    </div>
+
+    <aside class="card">
+      <h2>02 · Preview & download</h2>
+      <div id="preview" class="preview">Your generated video will appear here.</div>
+      <div class="actions">
+        <a id="downloadLink" class="hidden" href="#" style="text-decoration:none"><button type="button">Download MP4</button></a>
+        <button id="checkJob" class="secondary" disabled>Check status</button>
+      </div>
+      <div class="status" id="resultInfo">Generated clips will be shown here.</div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <h2>How it works</h2>
+      <p class="hint">1. Sign in to your account.<br>2. Upload a character or scene image.<br>3. Describe the movement.<br>4. Generate and wait for the result.<br>5. Preview and download the MP4.</p>
+      <p class="hint"><strong>Cost notice:</strong> AI generation uses paid third-party compute. The site owner must fund the provider account. Public launch should use per-user quotas and/or paid credits.</p>
+    </aside>
+  </section>
+</main>
+<footer>Sticky AI Studio · Independent project · Do not upload content you do not have rights to use.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // STEP 2: Replace these two placeholders with your Supabase project values.
+  const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL";
+  const SUPABASE_ANON_KEY = "PASTE_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
+  const configured = !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
+  const supabase = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+  const $ = (id) => document.getElementById(id);
+  let currentUser = null;
+  let currentJobId = null;
+  let polling = null;
+
+  function message(id, text, kind="") { $(id).textContent = text; $(id).className = "status " + kind; }
+  function setSignedIn(user) {
+    currentUser = user;
+    $("userEmail").textContent = user ? user.email : "Not signed in";
+    $("showAuth").classList.toggle("hidden", !!user);
+    $("signOut").classList.toggle("hidden", !user);
+    $("authCard").classList.add("hidden");
+    $("generate").disabled = !user;
+    if (!user) message("jobStatus", "Sign in, upload a scene image, then generate.");
+  }
+  async function init() {
+    if (!configured) {
+      message("jobStatus", "Setup needed: add your Supabase URL and publishable/anon key in index.html.", "bad");
+      $("authCard").classList.remove("hidden");
+      $("generate").disabled = true;
+      return;
+    }
+    const {data:{session}} = await supabase.auth.getSession();
+    setSignedIn(session?.user || null);
+    supabase.auth.onAuthStateChange((_event, session) => setSignedIn(session?.user || null));
+  }
+  $("showAuth").onclick = () => $("authCard").classList.toggle("hidden");
+  $("signIn").onclick = async () => {
+    const {error} = await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    message("authMsg", error ? error.message : "Signed in.", error ? "bad" : "good");
+  };
+  $("signUp").onclick = async () => {
+    const {data,error} = await supabase.auth.signUp({email:$("email").value.trim(),password:$("password").value});
+    message("authMsg", error ? error.message : (data.session ? "Account created and signed in." : "Account created. Check your email to confirm, then sign in."), error ? "bad" : "good");
+  };
+  $("signOut").onclick = async () => { await supabase.auth.signOut(); setSignedIn(null); };
+  $("sceneImage").onchange = () => {
+    const file = $("sceneImage").files[0];
+    if (!file) return;
+    if (file.size > 10*1024*1024) { message("jobStatus","Image is larger than 10 MB.","bad"); $("sceneImage").value=""; return; }
+    const url = URL.createObjectURL(file);
+    $("preview").innerHTML = "";
+    const img = document.createElement("img"); img.src = url; img.alt = "Selected scene image"; $("preview").append(img);
+    $("downloadLink").classList.add("hidden");
+    message("jobStatus","Image selected. Sign in and generate when ready.");
+  };
+  async function callJob(body) {
+    const {data:{session}} = await supabase.auth.getSession();
+    const response = await fetch(SUPABASE_URL + "/functions/v1/video-job", {
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_ANON_KEY},
+      body:JSON.stringify(body)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Request failed");
+    return result;
+  }
+  $("generate").onclick = async () => {
+    try {
+      if (!currentUser) throw new Error("Please sign in first.");
+      const file = $("sceneImage").files[0];
+      if (!file) throw new Error("Please upload a scene image first.");
+      const prompt = $("prompt").value.trim();
+      if (prompt.length < 10) throw new Error("Please write a more detailed animation prompt.");
+      $("generate").disabled = true; $("checkJob").disabled = true;
+      $("downloadLink").classList.add("hidden");
+      message("jobStatus","Uploading image...");
+      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
+      const {error:uploadError} = await supabase.storage.from("scene-images").upload(path,file,{contentType:file.type,upsert:false});
+      if (uploadError) throw uploadError;
+      const {data:{publicUrl}} = supabase.storage.from("scene-images").getPublicUrl(path);
+      message("jobStatus","Submitting video request to AI provider...");
+      const result = await callJob({action:"submit",title:$("storyTitle").value.trim(),prompt,image_url:publicUrl,duration:$("duration").value,generate_audio:$("audio").value==="true"});
+      currentJobId = result.job_id;
+      $("checkJob").disabled = false;
+      message("jobStatus","Request submitted. Waiting for AI generation...");
+      poll();
+    } catch (e) {
+      message("jobStatus",e.message || "Something went wrong.","bad");
+      $("generate").disabled = false;
+    }
+  };
+  async function poll() {
+    if (!currentJobId) return;
+    try {
+      const result = await callJob({action:"status",job_id:currentJobId});
+      const status = result.provider_status || result.status;
+      if (status === "COMPLETED" && result.video_url) {
+        clearInterval(polling); polling = null;
+        $("preview").innerHTML = "";
+        const video = document.createElement("video"); video.src=result.video_url; video.controls=true; video.playsInline=true; $("preview").append(video);
+        $("downloadLink").href=result.video_url; $("downloadLink").classList.remove("hidden");
+        message("jobStatus","Video generation completed!","good");
+        $("resultInfo").textContent = "Your MP4 is ready. Use Download MP4 to save it.";
+        $("generate").disabled = false; $("checkJob").disabled = false;
+      } else if (status === "FAILED") {
+        clearInterval(polling); polling=null;
+        message("jobStatus",result.error || "Generation failed.","bad");
+        $("generate").disabled=false;
+      } else {
+        message("jobStatus",status === "IN_QUEUE" ? "Your request is in the queue..." : "AI is generating your video...");
+      }
+    } catch(e) { message("jobStatus",e.message || "Could not check status.","bad"); }
+  }
+  $("checkJob").onclick = poll;
+  $("downloadLink").onclick = async (event) => {
+    event.preventDefault();
+    try {
+      const {data:{session}} = await supabase.auth.getSession();
+      const response = await fetch(SUPABASE_URL + "/functions/v1/video-job", {
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_ANON_KEY},
+        body:JSON.stringify({action:"download",job_id:currentJobId})
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(()=>({}));
+        throw new Error(err.error || "MP4 download failed.");
+      }
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl; a.download = "sticky-ai-video.mp4";
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(blobUrl), 60000);
+    } catch(e) { message("resultInfo",e.message || "Could not download MP4.","bad"); }
+  };
+  init();
+</script>
+</body>
+</html>
