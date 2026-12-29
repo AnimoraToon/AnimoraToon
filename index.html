@@ -65,43 +65,44 @@
 
   <section class="grid">
     <div class="card">
-      <h2>01 · Create your scene</h2>
+      <h2>01 · 2D Cartoon Studio</h2>
       <div class="field">
         <label for="storyTitle">Project / scene title</label>
-        <input id="storyTitle" maxlength="80" value="The Biggest Cassava Harvest" placeholder="e.g. The Giant Cassava">
+        <input id="storyTitle" maxlength="80" value="RED and WHITE at the Farm" placeholder="Name your cartoon scene">
       </div>
       <div class="field">
-        <label for="prompt">Animation prompt</label>
-        <textarea id="prompt" maxlength="1800" placeholder="Describe what should move, the character's action, camera movement, and mood...">Two original 3D cartoon characters in a colorful Philippine countryside farm. RED, wearing a red shirt and black shorts, points excitedly at a giant cassava plant while WHITE, wearing a white shirt and black shorts, looks surprised. Gentle body movement, expressive gestures, subtle camera push-in, consistent character design, cheerful family-friendly 3D cartoon movie style.</textarea>
-      </div>
-      <div class="field">
-        <label for="sceneImage">Upload your scene image</label>
-        <div class="upload">
-          <input id="sceneImage" type="file" accept="image/png,image/jpeg,image/webp">
-          <small>PNG, JPG or WEBP · minimum 300 × 300 px · maximum 10 MB</small>
-        </div>
+        <label for="prompt">Scene prompt / dialogue notes</label>
+        <textarea id="prompt" maxlength="1800">RED points excitedly at a giant cassava plant. WHITE looks surprised, then waves. They talk together on a sunny Philippine farm.</textarea>
       </div>
       <div class="row">
-        <div class="field"><label for="duration">Clip duration</label><select id="duration"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option></select></div>
-        <div class="field"><label for="audio">Generated audio</label><select id="audio"><option value="false">Off (lower cost)</option><option value="true">On</option></select></div>
+        <div class="field"><label for="action">Character action</label><select id="action"><option value="talk">Talk / explain</option><option value="wave">Wave</option><option value="walk">Walk in place</option><option value="point">Point excitedly</option><option value="dance">Dance</option><option value="surprise">Surprised reaction</option></select></div>
+        <div class="field"><label for="duration">Animation length</label><select id="duration"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select></div>
       </div>
-      <p class="hint">Current beta: one uploaded scene image produces one video clip per request. Character creation, multi-scene episodes, Filipino voice acting, audio mixing and complete episode export are planned future phases.</p>
-      <button id="generate" type="button" class="full">Generate video</button>
-      <div id="jobStatus" class="status" aria-live="polite">Sign in with the owner account to use AI generation.</div>
+      <div class="field">
+        <label for="audioFile">Upload your dialogue / audio (optional)</label>
+        <div class="upload"><input id="audioFile" type="file" accept="audio/*"><small>MP3, WAV, M4A or audio supported by your browser. Audio stays on this device.</small></div>
+        <audio id="audioPreview" controls class="hidden" style="width:100%;margin-top:10px"></audio>
+      </div>
+      <div class="actions">
+        <button id="generate" type="button">Create 2D animation</button>
+        <button id="playScene" type="button" class="secondary">Play preview</button>
+      </div>
+      <p class="hint">This first local version draws original 2D cartoon characters in your browser. Your prompt and action selector guide the scene; uploaded audio can play with the animation and influence simple mouth movement. It does not yet understand speech or automatically create new AI artwork.</p>
+      <div id="jobStatus" class="status" aria-live="polite">Sign in with the owner account to use the studio.</div>
     </div>
 
     <aside class="card">
-      <h2>02 · Preview & download</h2>
-      <div id="preview" class="preview">Your generated video will appear here.</div>
+      <h2>02 · Preview & export</h2>
+      <div id="preview" class="preview" style="aspect-ratio:16/9;max-height:none;padding:0"><canvas id="animCanvas" width="960" height="540" style="width:100%;height:100%;object-fit:contain"></canvas></div>
       <div class="actions">
-        <a id="downloadLink" class="hidden" href="#" style="text-decoration:none"><button type="button">Download MP4</button></a>
-        <button id="checkJob" type="button" class="secondary" disabled>Check status</button>
+        <button id="exportVideo" type="button" disabled>Export video (WebM)</button>
+        <button id="stopScene" type="button" class="secondary">Stop preview</button>
       </div>
-      <div class="status" id="resultInfo">Generated clips will be shown here.</div>
+      <div class="status" id="resultInfo">Your 2D cartoon preview will appear here.</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <h2>How it works</h2>
-      <p class="hint">1. Sign in with the owner account.<br>2. Upload a character or scene image.<br>3. Describe the movement.<br>4. Start the AI generation.<br>5. Preview and download the MP4.</p>
-      <p class="hint"><strong>Beta access:</strong> The website is publicly viewable, but AI generation is restricted and verified by the backend for the owner account only. AI generation uses third-party compute and may incur provider charges. No generation starts automatically.</p>
+      <p class="hint">1. Sign in with the owner account.<br>2. Write your scene prompt and choose an action.<br>3. Optionally upload your own dialogue audio.<br>4. Preview the 2D cartoon animation.<br>5. Export a WebM video file.</p>
+      <p class="hint"><strong>Local beta:</strong> Animation is rendered in your browser. No fal.ai request or per-video API charge is made. Export format is WebM (not MP4); playback and export support depend on your browser. Supabase sign-in and owner verification remain enabled.</p>
     </aside>
   </section>
 </main>
@@ -154,7 +155,7 @@
     $("signOut").classList.toggle("hidden", !user);
     $("authCard").classList.add("hidden");
 
-    const ownerControls = ["generate", "sceneImage", "prompt", "storyTitle", "duration", "audio"];
+    const ownerControls = ["generate", "playScene", "exportVideo", "audioFile", "action", "prompt", "storyTitle", "duration"];
     ownerControls.forEach(id => { $(id).disabled = !isOwner; });
 
     if (!user) {
@@ -162,7 +163,7 @@
     } else if (!isOwner) {
       message("jobStatus", "Viewer access only. AI generation is reserved for the authorized AnimoraToon owner.", "bad");
     } else {
-      message("jobStatus", "Owner access verified. Upload a scene image to begin.", "good");
+      message("jobStatus", "Owner access verified. Your local 2D studio is ready.", "good");
     }
   }
 
@@ -210,7 +211,7 @@
       $("showAuth").disabled = false;
       $("authCard").classList.add("hidden");
       $("generate").disabled = true;
-      $("sceneImage").disabled = true;
+      $("audioFile").disabled = true;
       message("jobStatus", "Setup required: this HTML still contains Supabase placeholders. Add your real Project URL and publishable/anon key before sign-in or video generation.", "bad");
       return;
     }
@@ -297,182 +298,146 @@
       }
       currentJobId = null;
       currentVideoUrl = null;
+      stopAnimation();
       applyAccessState(null, false);
-      setPreviewMessage("Your generated video will appear here.");
-      $("downloadLink").classList.add("hidden");
-      $("checkJob").disabled = true;
+      drawScene(0);
+      $("exportVideo").disabled = true;
     } catch (error) {
       message("jobStatus", "Sign out failed: " + error.message, "bad");
     }
   });
 
-  $("sceneImage").addEventListener("change", () => {
-    const file = $("sceneImage").files?.[0];
-    if (!file) return;
-    const allowed = ["image/png", "image/jpeg", "image/webp"];
-    if (!allowed.includes(file.type)) {
-      message("jobStatus", "Please choose a PNG, JPG or WEBP image.", "bad");
-      $("sceneImage").value = "";
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      message("jobStatus", "Image is larger than 10 MB.", "bad");
-      $("sceneImage").value = "";
-      return;
-    }
+  const canvas = $("animCanvas");
+  const ctx = canvas.getContext("2d");
+  const audioEl = $("audioPreview");
+  let audioObjectUrl = null;
+  let rafId = 0;
+  let sceneStart = 0;
+  let scenePlaying = false;
+  let audioContext = null;
+  let analyser = null;
+  let audioSource = null;
+  let audioLevel = 0;
+  let exportUrl = null;
 
-    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
-    previewObjectUrl = URL.createObjectURL(file);
-    const img = document.createElement("img");
-    img.src = previewObjectUrl;
-    img.alt = "Selected scene image";
-    const preview = $("preview");
-    preview.replaceChildren(img);
-    $("downloadLink").classList.add("hidden");
-    currentVideoUrl = null;
-    message("jobStatus", "Image selected. Ready to generate.");
-  });
-
-  $("generate").addEventListener("click", async () => {
-    try {
-      if (!currentUser) throw new Error("Please sign in first.");
-      if (!isOwner) throw new Error("Only the authorized AnimoraToon owner can generate videos.");
-      const file = $("sceneImage").files?.[0];
-      if (!file) throw new Error("Please upload a scene image first.");
-      const prompt = $("prompt").value.trim();
-      if (prompt.length < 10) throw new Error("Please write a more detailed animation prompt.");
-
-      stopPolling();
-      $("generate").disabled = true;
-      $("checkJob").disabled = true;
-      $("downloadLink").classList.add("hidden");
-      message("jobStatus", "Uploading image...");
-
-      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-      const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
-      const { error: uploadError } = await supabaseClient.storage.from("scene-images").upload(
-        path, file, { contentType: file.type, upsert: false }
-      );
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabaseClient.storage.from("scene-images").getPublicUrl(path);
-      message("jobStatus", "Submitting video request to AI provider...");
-      const result = await callJob({
-        action: "submit",
-        title: $("storyTitle").value.trim(),
-        prompt,
-        image_url: publicUrl,
-        duration: $("duration").value,
-        generate_audio: $("audio").value === "true"
-      });
-
-      if (!result.job_id) throw new Error("The video service did not return a job ID.");
-      currentJobId = result.job_id;
-      $("checkJob").disabled = false;
-      message("jobStatus", "Request submitted. Waiting for AI generation...", "good");
-      await poll();
-      if (currentJobId && !polling && $("generate").disabled) {
-        polling = setInterval(poll, 8000);
-      }
-    } catch (error) {
-      message("jobStatus", error.message || "Video generation could not start.", "bad");
-      $("generate").disabled = !isOwner;
-      $("checkJob").disabled = !currentJobId;
-    }
-  });
-
-  async function poll() {
-    if (!currentJobId) return;
-    try {
-      const result = await callJob({ action: "status", job_id: currentJobId });
-      const status = String(result.provider_status || result.status || "").toUpperCase();
-
-      if (status === "COMPLETED" && result.video_url) {
-        stopPolling();
-        currentVideoUrl = result.video_url;
-
-        const video = document.createElement("video");
-        video.controls = true;
-        video.playsInline = true;
-        video.preload = "metadata";
-        video.setAttribute("playsinline", "");
-        video.setAttribute("webkit-playsinline", "");
-        video.src = currentVideoUrl;
-        video.addEventListener("error", () => {
-          message("resultInfo", "The video URL was returned, but the browser could not play it. Try downloading the MP4.", "bad");
-        });
-
-        $("preview").replaceChildren(video);
-        video.load();
-        $("downloadLink").classList.remove("hidden");
-        message("jobStatus", "Video generation completed!", "good");
-        $("resultInfo").textContent = "Your MP4 is ready. Use the video controls to play, pause and seek, or download it.";
-        $("generate").disabled = !isOwner;
-        $("checkJob").disabled = false;
-        return;
-      }
-
-      if (["FAILED", "ERROR", "CANCELLED"].includes(status)) {
-        stopPolling();
-        message("jobStatus", result.error || "Generation failed.", "bad");
-        $("generate").disabled = !isOwner;
-        $("checkJob").disabled = false;
-        return;
-      }
-
-      message("jobStatus", status === "IN_QUEUE"
-        ? "Your request is in the queue..."
-        : "AI is generating your video...");
-      $("generate").disabled = true;
-    } catch (error) {
-      stopPolling();
-      message("jobStatus", "Status check failed: " + error.message, "bad");
-      $("generate").disabled = !isOwner;
-    }
+  function roundedRect(x,y,w,h,r,fill) {
+    ctx.fillStyle=fill; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
   }
-
-  $("checkJob").addEventListener("click", poll);
-
-  $("downloadLink").addEventListener("click", async (event) => {
-    event.preventDefault();
-    try {
-      if (!isOwner) throw new Error("Only the authorized owner can download beta-generated videos.");
-      if (!currentJobId) throw new Error("There is no completed video to download.");
-
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (!session?.access_token) throw new Error("Please sign in again.");
-
-      message("resultInfo", "Preparing your MP4 download...");
-      const response = await fetch(SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/video-job", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + session.access_token,
-          "apikey": SUPABASE_ANON_KEY
-        },
-        body: JSON.stringify({ action: "download", job_id: currentJobId })
-      });
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        throw new Error(err.error || "MP4 download failed (HTTP " + response.status + ").");
-      }
-
-      const blob = await response.blob();
-      if (!blob.size) throw new Error("The video download was empty.");
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = "animoratoon-video-" + currentJobId.slice(0, 8) + ".mp4";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 120000);
-      message("resultInfo", "MP4 download started.", "good");
-    } catch (error) {
-      message("resultInfo", error.message || "Could not download MP4.", "bad");
+  function drawCharacter(x,y,shirt,phase,action,isWhite) {
+    const bob = action === "walk" || action === "dance" ? Math.sin(phase*5+(isWhite?1:0))*10 : Math.sin(phase*2+(isWhite?1:0))*3;
+    const cy=y+bob;
+    // legs
+    ctx.strokeStyle="#30251f";ctx.lineWidth=15;ctx.lineCap="round";
+    const step=(action==="walk"||action==="dance")?Math.sin(phase*5+(isWhite?1:0))*17:0;
+    ctx.beginPath();ctx.moveTo(x-17,cy+105);ctx.lineTo(x-20+step,cy+158);ctx.moveTo(x+17,cy+105);ctx.lineTo(x+20-step,cy+158);ctx.stroke();
+    // shorts
+    roundedRect(x-43,cy+83,86,40,12,"#252a31");
+    // body
+    roundedRect(x-48,cy+5,96,91,24,shirt);
+    // arms
+    ctx.strokeStyle=shirt;ctx.lineWidth=19;ctx.lineCap="round";
+    ctx.beginPath();
+    if(action==="wave" || (action==="point"&&!isWhite)){
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-66,cy+62);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+65,cy-30+Math.sin(phase*6)*7);
+    } else if(action==="surprise"&&isWhite){
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-68,cy-2);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+68,cy-2);
+    } else {
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-70,cy+75+step*.2);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+70,cy+75-step*.2);
     }
+    ctx.stroke();
+    // head and face
+    ctx.fillStyle="#f0bd91";ctx.beginPath();ctx.arc(x,cy-28,48,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#30251f";ctx.beginPath();ctx.arc(x-17,cy-35,5,0,Math.PI*2);ctx.arc(x+17,cy-35,5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#7d3d32";ctx.lineWidth=4;ctx.beginPath();
+    if(action==="surprise"&&isWhite){ctx.arc(x,cy-10,9,0,Math.PI*2);}else if(audioLevel>.035 || action==="talk"){ctx.ellipse(x,cy-8,9,5+audioLevel*50,0,0,Math.PI*2);}else{ctx.arc(x,cy-14,13,.15,Math.PI-.15);}
+    ctx.stroke();
+    // name tag
+    ctx.fillStyle="#fffdf8";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(isWhite?"WHITE":"RED",x,cy+190);
+  }
+  function drawScene(t) {
+    const w=canvas.width,h=canvas.height;
+    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#8ed7f2");sky.addColorStop(1,"#e7f6d5");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    // sun and clouds
+    ctx.fillStyle="#ffe08a";ctx.beginPath();ctx.arc(820,85,48,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";for(const [cx,cy] of [[160,100],[420,70],[650,145]]){ctx.beginPath();ctx.arc(cx,cy,28,0,Math.PI*2);ctx.arc(cx+30,cy-10,34,0,Math.PI*2);ctx.arc(cx+65,cy,25,0,Math.PI*2);ctx.fill();}
+    // hills and field
+    ctx.fillStyle="#79b96a";ctx.beginPath();ctx.moveTo(0,320);ctx.quadraticCurveTo(220,180,440,320);ctx.quadraticCurveTo(700,170,960,300);ctx.lineTo(960,540);ctx.lineTo(0,540);ctx.fill();
+    ctx.fillStyle="#4f934d";ctx.fillRect(0,390,w,150);
+    // cassava plant
+    ctx.strokeStyle="#72512e";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(480,405);ctx.lineTo(480,245);ctx.stroke();
+    for(let i=0;i<7;i++){let a=-Math.PI/2+i*Math.PI*2/7;ctx.fillStyle="#287a43";ctx.beginPath();ctx.ellipse(480+Math.cos(a)*70,270+Math.sin(a)*55,24,55,a,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle="#fff7e8";ctx.font="bold 27px Arial";ctx.textAlign="center";ctx.fillText("A SUNNY DAY ON THE FARM",480,42);
+    const action=$("action").value;
+    drawCharacter(290,270,"#d83e37",t,action,false);
+    drawCharacter(680,270,"#f4f1e9",t,action,true);
+    ctx.fillStyle="#fff";ctx.font="18px Arial";ctx.textAlign="center";
+    const title=$("storyTitle").value.trim();if(title)ctx.fillText(title.slice(0,55),480,515);
+  }
+  function animate(now) {
+    if(!scenePlaying)return;
+    const elapsed=(now-sceneStart)/1000;
+    if(analyser){const data=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];audioLevel=(sum/data.length)/255;}else{audioLevel=audioEl.paused?0:.08;}
+    drawScene(elapsed);
+    if(elapsed >= Number($("duration").value)) { stopAnimation(); return; }
+    rafId=requestAnimationFrame(animate);
+  }
+  function stopAnimation(){scenePlaying=false;if(rafId)cancelAnimationFrame(rafId);rafId=0;audioEl.pause();}
+  function startAnimation(){
+    if(!isOwner){message("jobStatus","Sign in with the authorized owner account first.","bad");return;}
+    stopAnimation();scenePlaying=true;sceneStart=performance.now();
+    if(audioEl.src){audioEl.currentTime=0;audioEl.play().catch(()=>{});}
+    animate(sceneStart);
+    message("jobStatus","Playing your local 2D cartoon preview.","good");
+  }
+  $("audioFile").addEventListener("change",()=>{
+    const file=$("audioFile").files?.[0];if(!file)return;
+    if(!file.type.startsWith("audio/")){message("jobStatus","Please choose an audio file.","bad");$("audioFile").value="";return;}
+    if(audioObjectUrl)URL.revokeObjectURL(audioObjectUrl);
+    audioObjectUrl=URL.createObjectURL(file);audioEl.src=audioObjectUrl;audioEl.classList.remove("hidden");
+    message("jobStatus","Audio loaded. It will play with the animation preview.","good");
   });
+  $("generate").addEventListener("click",()=>{
+    if(!currentUser||!isOwner){message("jobStatus","Only the verified owner can use this studio.","bad");return;}
+    drawScene(0);$("exportVideo").disabled=false;
+    message("jobStatus","2D scene created locally. Press Play preview or Export video.","good");
+    $("resultInfo").textContent="Local 2D animation is ready. Export creates a WebM video file.";
+  });
+  $("playScene").addEventListener("click",startAnimation);
+  $("stopScene").addEventListener("click",()=>{stopAnimation();drawScene(0);message("jobStatus","Preview stopped.");});
+  $("exportVideo").addEventListener("click",async()=>{
+    if(!isOwner){message("jobStatus","Only the verified owner can export this animation.","bad");return;}
+    if(!window.MediaRecorder||!canvas.captureStream){message("jobStatus","This browser does not support video recording from canvas. Try an updated Chrome or Edge browser.","bad");return;}
+    stopAnimation();
+    const stream=canvas.captureStream(30);
+    let combined=stream;
+    if(audioEl.src){
+      try{
+        audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();
+        if(!audioSource){audioSource=audioContext.createMediaElementSource(audioEl);analyser=audioContext.createAnalyser();analyser.fftSize=256;audioSource.connect(analyser);analyser.connect(audioContext.destination);}
+        await audioContext.resume();
+        const dest=audioContext.createMediaStreamDestination();audioSource.connect(dest);
+        dest.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
+      }catch(e){message("jobStatus","Audio export could not be connected; exporting animation without audio. ","bad");}
+    }
+    const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
+    if(!mime){message("jobStatus","No supported WebM recording format was found in this browser.","bad");return;}
+    const chunks=[];let recorder;
+    try{recorder=new MediaRecorder(stream,{mimeType:mime});}catch(e){message("jobStatus","Could not start video export: "+e.message,"bad");return;}
+    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+    recorder.onerror=()=>message("jobStatus","Video export encountered an error.","bad");
+    recorder.onstop=()=>{
+      const blob=new Blob(chunks,{type:mime});if(exportUrl)URL.revokeObjectURL(exportUrl);exportUrl=URL.createObjectURL(blob);
+      const a=document.createElement("a");a.href=exportUrl;a.download=(($("storyTitle").value.trim()||"animoratoon-cartoon").replace(/[^a-z0-9-_]+/gi,"-").toLowerCase())+".webm";document.body.appendChild(a);a.click();a.remove();
+      stream.getTracks().forEach(t=>t.stop());message("jobStatus","Export complete. Your WebM download has started.","good");$("resultInfo").textContent="Your local cartoon video was exported as WebM.";
+    };
+    recorder.start();const start=performance.now();
+    if(audioEl.src){audioEl.currentTime=0;audioEl.play().catch(()=>{});}
+    const duration=Number($("duration").value)*1000;
+    function recordFrame(now){const elapsed=now-start;if(analyser){const data=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];audioLevel=(sum/data.length)/255;}else{audioLevel=audioEl.paused?0:.08;}drawScene(elapsed/1000);if(elapsed<duration){rafId=requestAnimationFrame(recordFrame);}else{if(!audioEl.paused)audioEl.pause();recorder.stop();}}
+    rafId=requestAnimationFrame(recordFrame);
+    message("jobStatus","Recording your local animation... Please keep this tab open.");
+  });
+  drawScene(0);
 
   init();
 </script>
