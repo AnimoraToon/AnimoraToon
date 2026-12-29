@@ -48,7 +48,7 @@
 </header>
 <main class="wrap">
   <section class="hero">
-    <div><h1>Bring your cartoon stories to life.</h1><p>Create an animated scene from your own character or scene image. Describe the movement, generate a video clip, then preview and download your MP4.</p></div>
+    <div><h1>Bring your cartoon stories to life.</h1><p>Create your own 2D cartoon scene directly in your browser. Type dialogue and scene text, choose character actions, add audio, preview, and export your animation.</p></div>
     <div class="pill">PERSONAL FREE BETA · OWNER-ONLY GENERATION</div>
   </section>
 
@@ -74,9 +74,15 @@
         <label for="prompt">Scene prompt / dialogue notes</label>
         <textarea id="prompt" maxlength="1800">RED points excitedly at a giant cassava plant. WHITE looks surprised, then waves. They talk together on a sunny Philippine farm.</textarea>
       </div>
+      <div class="field">
+        <label for="sceneText">On-screen text / dialogue / captions</label>
+        <textarea id="sceneText" maxlength="1200" placeholder="Type what you want viewers to read, such as: RED: Look at this giant cassava!&#10;WHITE: Wow! That is huge!">RED: Look at this giant cassava!
+WHITE: Wow! That is huge!</textarea>
+        <p class="hint">This text will appear in the cartoon video. You can edit it before generating or exporting.</p>
+      </div>
       <div class="row">
         <div class="field"><label for="action">Character action</label><select id="action"><option value="talk">Talk / explain</option><option value="wave">Wave</option><option value="walk">Walk in place</option><option value="point">Point excitedly</option><option value="dance">Dance</option><option value="surprise">Surprised reaction</option></select></div>
-        <div class="field"><label for="duration">Animation length</label><select id="duration"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select></div>
+        <div class="field"><label for="duration">Animation length (maximum 3 minutes)</label><select id="duration"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option><option value="90">1 minute 30 seconds</option><option value="120">2 minutes</option><option value="150">2 minutes 30 seconds</option><option value="180">3 minutes</option></select></div>
       </div>
       <div class="field">
         <label for="audioFile">Upload your dialogue / audio (optional)</label>
@@ -86,6 +92,8 @@
       <div class="actions">
         <button id="generate" type="button">Create 2D animation</button>
         <button id="playScene" type="button" class="secondary">Play preview</button>
+        <button id="pauseScene" type="button" class="secondary" disabled>Pause</button>
+        <button id="resumeScene" type="button" class="secondary" disabled>Resume</button>
       </div>
       <p class="hint">This first local version draws original 2D cartoon characters in your browser. Your prompt and action selector guide the scene; uploaded audio can play with the animation and influence simple mouth movement. It does not yet understand speech or automatically create new AI artwork.</p>
       <div id="jobStatus" class="status" aria-live="polite">Sign in with the owner account to use the studio.</div>
@@ -96,13 +104,15 @@
       <div id="preview" class="preview" style="aspect-ratio:16/9;max-height:none;padding:0"><canvas id="animCanvas" width="960" height="540" style="width:100%;height:100%;object-fit:contain"></canvas></div>
       <div class="actions">
         <button id="exportVideo" type="button" disabled>Export video (WebM)</button>
+        <button id="pauseScene2" type="button" class="secondary" disabled>Pause</button>
+        <button id="resumeScene2" type="button" class="secondary" disabled>Resume</button>
         <button id="stopScene" type="button" class="secondary">Stop preview</button>
       </div>
       <div class="status" id="resultInfo">Your 2D cartoon preview will appear here.</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <h2>How it works</h2>
-      <p class="hint">1. Sign in with the owner account.<br>2. Write your scene prompt and choose an action.<br>3. Optionally upload your own dialogue audio.<br>4. Preview the 2D cartoon animation.<br>5. Export a WebM video file.</p>
-      <p class="hint"><strong>Local beta:</strong> Animation is rendered in your browser. No fal.ai request or per-video API charge is made. Export format is WebM (not MP4); playback and export support depend on your browser. Supabase sign-in and owner verification remain enabled.</p>
+      <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and on-screen dialogue/captions.<br>3. Choose an action and a duration up to 3 minutes.<br>4. Optionally upload your own dialogue audio.<br>5. Play, pause, resume or stop the preview.<br>6. Export your WebM video file.</p>
+      <p class="hint"><strong>Local beta:</strong> Animation is rendered in your browser. No fal.ai request or per-video API charge is made. Maximum export duration is 3 minutes. Export format is WebM (not MP4); playback and export support depend on your browser. Supabase sign-in and owner verification remain enabled.</p>
     </aside>
   </section>
 </main>
@@ -155,7 +165,7 @@
     $("signOut").classList.toggle("hidden", !user);
     $("authCard").classList.add("hidden");
 
-    const ownerControls = ["generate", "playScene", "exportVideo", "audioFile", "action", "prompt", "storyTitle", "duration"];
+    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration"];
     ownerControls.forEach(id => { $(id).disabled = !isOwner; });
 
     if (!user) {
@@ -313,7 +323,10 @@
   let audioObjectUrl = null;
   let rafId = 0;
   let sceneStart = 0;
+  let sceneElapsed = 0;
   let scenePlaying = false;
+  let scenePaused = false;
+  let exportInProgress = false;
   let audioContext = null;
   let analyser = null;
   let audioSource = null;
@@ -372,22 +385,40 @@
     drawCharacter(680,270,"#f4f1e9",t,action,true);
     ctx.fillStyle="#fff";ctx.font="18px Arial";ctx.textAlign="center";
     const title=$("storyTitle").value.trim();if(title)ctx.fillText(title.slice(0,55),480,515);
+    // Render user-authored dialogue/captions as part of the recorded video.
+    const caption=$("sceneText").value.trim();
+    if(caption){
+      const lines=caption.split(/\r?\n/).flatMap(line=>{const words=line.split(/\s+/);const out=[];let cur="";for(const word of words){const test=cur?cur+" "+word:word;if(test.length>58&&cur){out.push(cur);cur=word;}else cur=test;}if(cur)out.push(cur);return out;}).slice(0,4);
+      const boxH=24+lines.length*27;roundedRect(80,430-boxH,800,boxH,14,"rgba(28,20,16,.78)");ctx.fillStyle="#fffdf8";ctx.font="bold 21px Arial";ctx.textAlign="center";lines.forEach((line,i)=>ctx.fillText(line,480,430-boxH+35+i*27));
+    }
+  }
+  function updatePlaybackButtons(){
+    $("pauseScene").disabled=!scenePlaying;$("pauseScene2").disabled=!scenePlaying;
+    $("resumeScene").disabled=!scenePaused;$("resumeScene2").disabled=!scenePaused;
   }
   function animate(now) {
     if(!scenePlaying)return;
-    const elapsed=(now-sceneStart)/1000;
+    const elapsed=sceneElapsed+(now-sceneStart)/1000;
     if(analyser){const data=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];audioLevel=(sum/data.length)/255;}else{audioLevel=audioEl.paused?0:.08;}
     drawScene(elapsed);
-    if(elapsed >= Number($("duration").value)) { stopAnimation(); return; }
+    if(elapsed >= Number($("duration").value)) { sceneElapsed=Number($("duration").value);stopAnimation();drawScene(sceneElapsed);message("jobStatus","Preview finished.","good");return; }
     rafId=requestAnimationFrame(animate);
   }
-  function stopAnimation(){scenePlaying=false;if(rafId)cancelAnimationFrame(rafId);rafId=0;audioEl.pause();}
+  function stopAnimation(){
+    scenePlaying=false;scenePaused=false;if(rafId)cancelAnimationFrame(rafId);rafId=0;audioEl.pause();updatePlaybackButtons();
+  }
+  function pauseAnimation(){
+    if(!scenePlaying)return;sceneElapsed=Math.min(Number($("duration").value),(performance.now()-sceneStart)/1000+sceneElapsed);scenePlaying=false;scenePaused=true;if(rafId)cancelAnimationFrame(rafId);rafId=0;audioEl.pause();updatePlaybackButtons();drawScene(sceneElapsed);message("jobStatus","Preview paused. Press Resume to continue.","good");
+  }
+  function resumeAnimation(){
+    if(!scenePaused||!isOwner)return;scenePaused=false;scenePlaying=true;sceneStart=performance.now();if(audioEl.src){try{audioEl.currentTime=Math.min(sceneElapsed,audioEl.duration||sceneElapsed);audioEl.play().catch(()=>{});}catch(e){}}
+    updatePlaybackButtons();animate(sceneStart);message("jobStatus","Preview resumed.","good");
+  }
   function startAnimation(){
     if(!isOwner){message("jobStatus","Sign in with the authorized owner account first.","bad");return;}
-    stopAnimation();scenePlaying=true;sceneStart=performance.now();
+    stopAnimation();sceneElapsed=0;scenePlaying=true;sceneStart=performance.now();
     if(audioEl.src){audioEl.currentTime=0;audioEl.play().catch(()=>{});}
-    animate(sceneStart);
-    message("jobStatus","Playing your local 2D cartoon preview.","good");
+    updatePlaybackButtons();animate(sceneStart);message("jobStatus","Playing your local 2D cartoon preview.","good");
   }
   $("audioFile").addEventListener("change",()=>{
     const file=$("audioFile").files?.[0];if(!file)return;
@@ -398,46 +429,66 @@
   });
   $("generate").addEventListener("click",()=>{
     if(!currentUser||!isOwner){message("jobStatus","Only the verified owner can use this studio.","bad");return;}
-    drawScene(0);$("exportVideo").disabled=false;
-    message("jobStatus","2D scene created locally. Press Play preview or Export video.","good");
-    $("resultInfo").textContent="Local 2D animation is ready. Export creates a WebM video file.";
+    stopAnimation();sceneElapsed=0;drawScene(0);$("exportVideo").disabled=false;
+    message("jobStatus","2D scene created locally. Your typed text and selected action are included. Press Play preview or Export video.","good");
+    $("resultInfo").textContent="Local 2D animation is ready. Maximum duration: 3 minutes. Export format: WebM.";
   });
   $("playScene").addEventListener("click",startAnimation);
-  $("stopScene").addEventListener("click",()=>{stopAnimation();drawScene(0);message("jobStatus","Preview stopped.");});
+  $("pauseScene").addEventListener("click",pauseAnimation);
+  $("pauseScene2").addEventListener("click",pauseAnimation);
+  $("resumeScene").addEventListener("click",resumeAnimation);
+  $("resumeScene2").addEventListener("click",resumeAnimation);
+  $("stopScene").addEventListener("click",()=>{stopAnimation();sceneElapsed=0;drawScene(0);message("jobStatus","Preview stopped.");});
   $("exportVideo").addEventListener("click",async()=>{
     if(!isOwner){message("jobStatus","Only the verified owner can export this animation.","bad");return;}
-    if(!window.MediaRecorder||!canvas.captureStream){message("jobStatus","This browser does not support video recording from canvas. Try an updated Chrome or Edge browser.","bad");return;}
-    stopAnimation();
+    if(exportInProgress)return;
+    if(!window.MediaRecorder||!canvas.captureStream){message("jobStatus","This browser does not support canvas video recording. Try an updated Chrome or Edge browser.","bad");return;}
+    stopAnimation();sceneElapsed=0;audioLevel=0;drawScene(0);
+    const duration=Math.min(180,Math.max(1,Number($("duration").value)||30));
     const stream=canvas.captureStream(30);
-    let combined=stream;
+    let audioTrackAdded=false;
     if(audioEl.src){
       try{
         audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();
         if(!audioSource){audioSource=audioContext.createMediaElementSource(audioEl);analyser=audioContext.createAnalyser();analyser.fftSize=256;audioSource.connect(analyser);analyser.connect(audioContext.destination);}
         await audioContext.resume();
         const dest=audioContext.createMediaStreamDestination();audioSource.connect(dest);
-        dest.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
-      }catch(e){message("jobStatus","Audio export could not be connected; exporting animation without audio. ","bad");}
+        const track=dest.stream.getAudioTracks()[0];if(track){stream.addTrack(track);audioTrackAdded=true;}
+      }catch(e){message("jobStatus","Audio track could not be added; exporting video without audio. "+e.message,"bad");}
     }
     const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
-    if(!mime){message("jobStatus","No supported WebM recording format was found in this browser.","bad");return;}
+    if(!mime){stream.getTracks().forEach(t=>t.stop());message("jobStatus","No supported WebM recording format was found in this browser.","bad");return;}
     const chunks=[];let recorder;
-    try{recorder=new MediaRecorder(stream,{mimeType:mime});}catch(e){message("jobStatus","Could not start video export: "+e.message,"bad");return;}
-    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-    recorder.onerror=()=>message("jobStatus","Video export encountered an error.","bad");
+    try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});}catch(e){stream.getTracks().forEach(t=>t.stop());message("jobStatus","Could not start video export: "+e.message,"bad");return;}
+    exportInProgress=true;$("exportVideo").disabled=true;
+    let raf=0;let start=0;let finished=false;
+    const finish=()=>{if(finished)return;finished=true;if(raf)cancelAnimationFrame(raf);if(!audioEl.paused)audioEl.pause();try{if(recorder.state!=="inactive")recorder.stop();}catch(e){} };
+    recorder.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};
+    recorder.onerror=e=>{finish();message("jobStatus","Video export encountered an error.","bad");};
     recorder.onstop=()=>{
-      const blob=new Blob(chunks,{type:mime});if(exportUrl)URL.revokeObjectURL(exportUrl);exportUrl=URL.createObjectURL(blob);
+      stream.getTracks().forEach(t=>t.stop());exportInProgress=false;$("exportVideo").disabled=!isOwner;
+      const blob=new Blob(chunks,{type:mime});
+      if(!blob.size){message("jobStatus","The browser produced an empty recording. Please try again in Chrome or Edge.","bad");return;}
+      if(exportUrl)URL.revokeObjectURL(exportUrl);exportUrl=URL.createObjectURL(blob);
       const a=document.createElement("a");a.href=exportUrl;a.download=(($("storyTitle").value.trim()||"animoratoon-cartoon").replace(/[^a-z0-9-_]+/gi,"-").toLowerCase())+".webm";document.body.appendChild(a);a.click();a.remove();
-      stream.getTracks().forEach(t=>t.stop());message("jobStatus","Export complete. Your WebM download has started.","good");$("resultInfo").textContent="Your local cartoon video was exported as WebM.";
+      message("jobStatus","Export complete. Video file size: "+(blob.size/1024/1024).toFixed(2)+" MB.","good");$("resultInfo").textContent="Your cartoon video was exported as WebM. Use a compatible browser or media player to play it.";
     };
-    recorder.start();const start=performance.now();
-    if(audioEl.src){audioEl.currentTime=0;audioEl.play().catch(()=>{});}
-    const duration=Number($("duration").value)*1000;
-    function recordFrame(now){const elapsed=now-start;if(analyser){const data=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];audioLevel=(sum/data.length)/255;}else{audioLevel=audioEl.paused?0:.08;}drawScene(elapsed/1000);if(elapsed<duration){rafId=requestAnimationFrame(recordFrame);}else{if(!audioEl.paused)audioEl.pause();recorder.stop();}}
-    rafId=requestAnimationFrame(recordFrame);
-    message("jobStatus","Recording your local animation... Please keep this tab open.");
+    recorder.start(1000);
+    if(audioEl.src){try{audioEl.currentTime=0;await audioEl.play();}catch(e){message("jobStatus","Audio playback was blocked. The video will export without audible audio unless playback is started by the browser.","bad");}}
+    start=performance.now();
+    const recordFrame=now=>{
+      if(finished)return;const elapsed=(now-start)/1000;
+      if(analyser){const data=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];audioLevel=(sum/data.length)/255;}else{audioLevel=audioEl.paused?0:.08;}
+      drawScene(Math.min(elapsed,duration));
+      if(elapsed>=duration){finish();return;}
+      raf=requestAnimationFrame(recordFrame);
+    };
+    drawScene(0);raf=requestAnimationFrame(recordFrame);
+    message("jobStatus","Recording your animation for up to "+duration+" seconds. Keep this tab open until the download starts.","good");
   });
-  drawScene(0);
+  ["storyTitle","sceneText","action"].forEach(id=>$(id).addEventListener("input",()=>{if(!scenePlaying)drawScene(sceneElapsed);}));
+  $("duration").addEventListener("change",()=>{if(sceneElapsed>Number($("duration").value)){sceneElapsed=0;drawScene(0);}});
+  drawScene(0);updatePlaybackButtons();
 
   init();
 </script>
