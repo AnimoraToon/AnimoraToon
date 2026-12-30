@@ -4,28 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#211811">
-  <title>AnimoraToon — Your Imagination, Animated.</title>
+  <title>AnimoraToon Studio — Your Imagination, Animated.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{--ink:#211811;--muted:#76685e;--cream:#fbf7f1;--paper:#fffdf9;--line:#eadfd3;--brown:#795239;--gold:#d6a56d;--green:#287653;--red:#b34a3e}
+    :root{--ink:#17131f;--muted:#777184;--cream:#f5f3f8;--paper:#fff;--line:#e8e3ee;--brown:#6b4bb5;--gold:#c7a6ff;--green:#287653;--red:#b34a3e;--panel:#211b2d}
     *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:"DM Sans",sans-serif}
-    header{background:var(--ink);color:#fff;padding:18px max(20px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+    header{background:var(--panel);color:#fff;padding:18px max(20px,calc((100% - 1240px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #ffffff18}
     .brand{font:800 22px Outfit,sans-serif;letter-spacing:.03em}.brand span{color:#e5bd8c}
     .tag{font-size:11px;letter-spacing:.16em;color:#d7c4b4;margin-top:3px}
-    .wrap{max-width:1120px;margin:34px auto;padding:0 20px}
+    .wrap{max-width:1240px;margin:34px auto;padding:0 22px}
     .hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:22px}.hero h1{font:700 clamp(27px,4vw,40px) Outfit;margin:0 0 8px}.hero p{color:var(--muted);margin:0;max-width:650px;line-height:1.55}
     .pill{background:#f0e4d7;color:#65452e;padding:8px 12px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
     .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(290px,.8fr);gap:20px}
-    .card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 28px #3b26100a}
+    .card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 12px 36px #21132d0b}
     h2{font:700 19px Outfit;margin:0 0 16px}.field{margin:0 0 15px}label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
     input,textarea,select{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px 13px;background:#fff;font:14px "DM Sans";color:var(--ink);outline:none}
     textarea{min-height:108px;resize:vertical;line-height:1.5}input:focus,textarea:focus,select:focus{border-color:var(--brown);box-shadow:0 0 0 3px #79523918}
     .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .upload{border:1.5px dashed #cbb7a3;background:#fcf8f3;border-radius:13px;padding:17px;text-align:center}
     .upload small{display:block;color:var(--muted);margin-top:6px}
-    button{border:0;border-radius:11px;padding:12px 16px;background:var(--brown);color:white;font:700 14px "DM Sans";cursor:pointer}
-    button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#efe6dd;color:#533a29}.full{width:100%}
+    button{border:0;border-radius:11px;padding:12px 16px;background:var(--brown);color:white;font:700 14px "DM Sans";cursor:pointer;transition:transform .15s ease,filter .15s ease}button:not(:disabled):hover{filter:brightness(1.08);transform:translateY(-1px)}
+    button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#eee9f5;color:#493b60}.full{width:100%}
     .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
     .preview{width:100%;aspect-ratio:9/16;max-height:430px;background:linear-gradient(145deg,#f0e4d7,#e5d0b9);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#826c59;text-align:center;padding:16px}
     .preview img,.preview video{width:100%;height:100%;object-fit:contain;background:#1b1714}.preview video{display:block;max-width:100%;max-height:100%;outline:none}.preview:has(video){padding:0;background:#1b1714}button:focus-visible,a:focus-visible{outline:3px solid #d6a56d;outline-offset:3px}
@@ -39,7 +39,7 @@
 </head>
 <body>
 <header>
-  <div><div class="brand">ANIMORA<span>TOON</span></div><div class="tag">YOUR IMAGINATION, ANIMATED.</div></div>
+  <div><div class="brand">ANIMORA<span>TOON</span> STUDIO</div><div class="tag">YOUR IMAGINATION, ANIMATED.</div></div>
   <div class="authbar">
     <span id="userEmail">Not signed in</span>
     <button id="showAuth" type="button" class="secondary">Sign in / Create account</button>
@@ -48,7 +48,7 @@
 </header>
 <main class="wrap">
   <section class="hero">
-    <div><h1>Bring your cartoon stories to life.</h1><p>Create your own 2D cartoon scene directly in your browser. Type dialogue and scene text, choose character actions, add audio, preview, and export your animation.</p></div>
+    <div><h1>Your personal animation workspace.</h1><p>Plan scenes, write dialogue, add your own narration, preview a locally rendered cartoon, and export your work. The studio is being prepared for a future AI animation engine.</p></div>
     <div class="pill">PERSONAL FREE BETA · OWNER-ONLY GENERATION</div>
   </section>
 
@@ -65,10 +65,15 @@
 
   <section class="grid">
     <div class="card">
-      <h2>01 · 2D Cartoon Studio</h2>
+      <h2>01 · Animation Studio</h2>
       <div class="field">
         <label for="storyTitle">Project / scene title</label>
         <input id="storyTitle" maxlength="80" value="RED and WHITE at the Farm" placeholder="Name your cartoon scene">
+      </div>
+      <div class="field">
+        <label for="visualStyle">Target animation style</label>
+        <select id="visualStyle"><option value="3D Cartoon Movie" selected>3D Cartoon Movie · Default target</option><option value="3D Anime">3D Anime</option><option value="2D Cartoon">2D Cartoon</option><option value="Storybook Animation">Storybook Animation</option><option value="Cinematic 3D">Cinematic 3D</option></select>
+        <p class="hint">Style selection records your creative direction. The current browser renderer below still produces a simple 2D preview; true 3D/AI generation requires a compatible generation engine.</p>
       </div>
       <div class="field">
         <label for="prompt">Scene prompt / dialogue notes</label>
@@ -90,25 +95,25 @@ WHITE: Wow! That is huge!</textarea>
         <audio id="audioPreview" controls class="hidden" style="width:100%;margin-top:10px"></audio>
       </div>
       <div class="actions">
-        <button id="generate" type="button">Create 2D animation</button>
+        <button id="generate" type="button">Build local scene preview</button>
         <button id="playScene" type="button" class="secondary">Play preview</button>
         <button id="pauseScene" type="button" class="secondary" disabled>Pause</button>
         <button id="resumeScene" type="button" class="secondary" disabled>Resume</button>
       </div>
-      <p class="hint">This first local version draws original 2D cartoon characters in your browser. Your prompt and action selector guide the scene; uploaded audio can play with the animation and influence simple mouth movement. It does not yet understand speech or automatically create new AI artwork.</p>
+      <p class="hint">Local preview mode: the browser draws simple original 2D characters. Audio can play with the preview and drive basic mouth movement, but speech is not understood and new AI artwork or true 3D animation is not generated yet.</p>
       <div id="jobStatus" class="status" aria-live="polite">Sign in with the owner account to use the studio.</div>
     </div>
 
     <aside class="card">
-      <h2>02 · Preview & export</h2>
+      <h2>02 · Scene Preview & Export</h2>
       <div id="preview" class="preview" style="aspect-ratio:16/9;max-height:none;padding:0"><canvas id="animCanvas" width="960" height="540" style="width:100%;height:100%;object-fit:contain"></canvas></div>
       <div class="actions">
-        <button id="exportVideo" type="button" disabled>Export video (WebM)</button>
+        <button id="exportVideo" type="button" disabled>Export preview (WebM)</button>
         <button id="pauseScene2" type="button" class="secondary" disabled>Pause</button>
         <button id="resumeScene2" type="button" class="secondary" disabled>Resume</button>
         <button id="stopScene" type="button" class="secondary">Stop preview</button>
       </div>
-      <div class="status" id="resultInfo">Your 2D cartoon preview will appear here.</div>
+      <div class="status" id="resultInfo">Your local scene preview will appear here.</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <h2>How it works</h2>
       <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and on-screen dialogue/captions.<br>3. Choose an action and a duration up to 3 minutes.<br>4. Optionally upload your own dialogue audio.<br>5. Play, pause, resume or stop the preview.<br>6. Export your WebM video file.</p>
@@ -165,7 +170,7 @@ WHITE: Wow! That is huge!</textarea>
     $("signOut").classList.toggle("hidden", !user);
     $("authCard").classList.add("hidden");
 
-    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration"];
+    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration", "visualStyle"];
     ownerControls.forEach(id => { $(id).disabled = !isOwner; });
 
     if (!user) {
@@ -418,7 +423,7 @@ WHITE: Wow! That is huge!</textarea>
     if(!isOwner){message("jobStatus","Sign in with the authorized owner account first.","bad");return;}
     stopAnimation();sceneElapsed=0;scenePlaying=true;sceneStart=performance.now();
     if(audioEl.src){audioEl.currentTime=0;audioEl.play().catch(()=>{});}
-    updatePlaybackButtons();animate(sceneStart);message("jobStatus","Playing your local 2D cartoon preview.","good");
+    updatePlaybackButtons();animate(sceneStart);message("jobStatus","Playing your local 2D preview. Target style: "+$("visualStyle").value+".","good");
   }
   $("audioFile").addEventListener("change",()=>{
     const file=$("audioFile").files?.[0];if(!file)return;
@@ -430,8 +435,8 @@ WHITE: Wow! That is huge!</textarea>
   $("generate").addEventListener("click",()=>{
     if(!currentUser||!isOwner){message("jobStatus","Only the verified owner can use this studio.","bad");return;}
     stopAnimation();sceneElapsed=0;drawScene(0);$("exportVideo").disabled=false;
-    message("jobStatus","2D scene created locally. Your typed text and selected action are included. Press Play preview or Export video.","good");
-    $("resultInfo").textContent="Local 2D animation is ready. Maximum duration: 3 minutes. Export format: WebM.";
+    message("jobStatus","Local 2D scene preview created. Target style selected: "+$("visualStyle").value+". The selected style is a project direction only; this renderer does not generate 3D/AI artwork. Press Play preview or Export preview.","good");
+    $("resultInfo").textContent="Local 2D preview is ready. Target style: "+$("visualStyle").value+". Maximum duration: 3 minutes. Export format: WebM.";
   });
   $("playScene").addEventListener("click",startAnimation);
   $("pauseScene").addEventListener("click",pauseAnimation);
