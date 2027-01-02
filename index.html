@@ -29,7 +29,7 @@
     .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
     .preview{width:100%;aspect-ratio:9/16;max-height:430px;background:linear-gradient(145deg,#f0e4d7,#e5d0b9);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#826c59;text-align:center;padding:16px}
     .preview img,.preview video{width:100%;height:100%;object-fit:contain;background:#1b1714}.preview video{display:block;max-width:100%;max-height:100%;outline:none}.preview:has(video){padding:0;background:#1b1714}button:focus-visible,a:focus-visible{outline:3px solid #d6a56d;outline-offset:3px}
-    .status{font-size:13px;color:var(--muted);line-height:1.55;margin-top:12px;min-height:38px}
+    .status{white-space:pre-line;font-size:13px;color:var(--muted);line-height:1.55;margin-top:12px;min-height:38px}
     .asset-library{border:1px solid var(--line);border-radius:16px;padding:17px;margin:18px 0;background:#fbf9fd}
     .asset-library h2{margin-bottom:8px}
     #sceneProps{min-height:150px}
@@ -517,44 +517,104 @@ WHITE: Wow! That is huge!</textarea>
   function roundedRect(x,y,w,h,r,fill) {
     ctx.fillStyle=fill; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
   }
-  function drawCharacter(x,y,shirt,phase,action,isWhite) {
-    const moving = ["walk","run","dance","jump","cheer"].includes(action);
-    const bob = action === "jump" ? Math.abs(Math.sin(phase*4+(isWhite?1:0)))*-42 : moving ? Math.sin(phase*(action==="run"?9:5)+(isWhite?1:0))*10 : Math.sin(phase*2+(isWhite?1:0))*3;
+  function dialogueMotionAt(t) {
+    const raw=$("dialogueTranscript").value.trim();
+    const lines=raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    const rules=[
+      {action:"surprise",expression:"surprised",words:["wow","gulat","nagulat","surprise","what","huh","talaga ba"]},
+      {action:"laugh",expression:"happy",words:["haha","laugh","tawa","nakakatawa","funny"]},
+      {action:"cheer",expression:"excited",words:["yehey","hurrah","panalo","tagumpay","celebrate","hooray"]},
+      {action:"clap",expression:"happy",words:["palakpak","clap","bravo","well done"]},
+      {action:"dance",expression:"happy",words:["sayaw","dance","sumayaw","party"]},
+      {action:"jump",expression:"excited",words:["excited","sobrang saya","ang saya"]},
+      {action:"run",expression:"determined",words:["takbo","run","habol","tumakbo"]},
+      {action:"walk",expression:"curious",words:["lakad","walk","pumunta","lumakad"]},
+      {action:"point",expression:"excited",words:["tingnan","look at","ito","diyan","doon","point","ituturo"]},
+      {action:"wave",expression:"happy",words:["hello","hi","kumusta","goodbye","paalam","wave"]},
+      {action:"think",expression:"curious",words:["isip","hmm","maybe","siguro","iniisip","think"]},
+      {action:"bow",expression:"gentle",words:["salamat","thank you","paumanhin","sorry","pagbati"]}
+    ];
+    if(!lines.length) return null;
+    const duration=Math.max(1,Number($("duration").value)||30);
+    const slot=duration/lines.length;
+    const index=Math.min(lines.length-1,Math.floor(Math.max(0,t)/slot));
+    const line=lines[index], lower=line.toLowerCase();
+    const speaker=/^\s*(red|white)\s*:/i.exec(line)?.[1]?.toLowerCase() || "both";
+    const rule=rules.find(r=>r.words.some(w=>lower.includes(w)));
+    return {speaker,action:rule?.action||"talk",expression:rule?.expression||(speaker==="white"?"curious":"happy"),line,index,total:lines.length};
+  }
+
+  function drawCharacter(x,y,shirt,phase,action,isWhite,expression="neutral",speaking=false) {
+    const moving=["walk","run","dance","jump","cheer","wave","point","clap","laugh"].includes(action);
+    const offset=isWhite?1:0;
+    const bob=action==="jump"?Math.abs(Math.sin(phase*4+offset))*-42:
+      moving?Math.sin(phase*(action==="run"?9:5)+offset)*10:Math.sin(phase*2+offset)*3;
     const cy=y+bob;
-    // legs
+    const step=(action==="walk"||action==="dance"||action==="run")?
+      Math.sin(phase*(action==="run"?9:5)+offset)*(action==="run"?25:17):0;
+    // Legs with alternating stride.
     ctx.strokeStyle="#30251f";ctx.lineWidth=15;ctx.lineCap="round";
-    const step=(action==="walk"||action==="dance"||action==="run")?Math.sin(phase*(action==="run"?9:5)+(isWhite?1:0))*(action==="run"?25:17):0;
-    ctx.beginPath();ctx.moveTo(x-17,cy+105);ctx.lineTo(x-20+step,cy+158);ctx.moveTo(x+17,cy+105);ctx.lineTo(x+20-step,cy+158);ctx.stroke();
-    // shorts
-    roundedRect(x-43,cy+83,86,40,12,"#252a31");
-    // body
-    roundedRect(x-48,cy+5,96,91,24,shirt);
-    // arms
-    ctx.strokeStyle=shirt;ctx.lineWidth=19;ctx.lineCap="round";
     ctx.beginPath();
-    if(action==="wave" || action==="cheer" || (action==="point"&&!isWhite)){
-      if(action==="cheer"){ctx.moveTo(x-42,cy+25);ctx.lineTo(x-72,cy-28);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+72,cy-28);}else{ctx.moveTo(x-42,cy+25);ctx.lineTo(x-66,cy+62);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+65,cy-30+Math.sin(phase*6)*7);}
-    } else if(action==="clap"){
-      const clap=Math.abs(Math.sin(phase*5))*18;
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-12-clap,cy+38);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+12+clap,cy+38);
-    } else if(action==="think"){
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-62,cy+5);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+18,cy-5);
-    } else if(action==="bow"){
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-58,cy+72);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+58,cy+72);
-    } else if(action==="surprise"&&isWhite){
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-68,cy-2);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+68,cy-2);
-    } else {
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-70,cy+75+step*.2);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+70,cy+75-step*.2);
+    ctx.moveTo(x-17,cy+105);ctx.lineTo(x-20+step,cy+158);
+    ctx.moveTo(x+17,cy+105);ctx.lineTo(x+20-step,cy+158);ctx.stroke();
+    roundedRect(x-43,cy+83,86,40,12,"#252a31");
+    roundedRect(x-48,cy+5,96,91,24,shirt);
+    // Arms: gesture changes continuously while the action is active.
+    const waveLift=Math.sin(phase*7+offset)*12;
+    ctx.strokeStyle=shirt;ctx.lineWidth=19;ctx.lineCap="round";ctx.beginPath();
+    if(action==="wave"){
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-66,cy+62);
+      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+65,cy-32+waveLift);
+    }else if(action==="cheer"){
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-72,cy-28+waveLift);
+      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+72,cy-28-waveLift);
+    }else if(action==="point"){
+      const target=isWhite?1:0;
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-65,cy+68);
+      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+82,cy-5+Math.sin(phase*3)*5);
+    }else if(action==="clap"){
+      const clap=Math.abs(Math.sin(phase*7))*23;
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-12-clap,cy+38);
+      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+12+clap,cy+38);
+    }else if(action==="think"){
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-62,cy+5);
+      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+18,cy-5);
+    }else if(action==="bow"){
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-58,cy+72);
+      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+58,cy+72);
+    }else if(action==="surprise"){
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-68,cy-2);
+      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+68,cy-2);
+    }else{
+      const swing=step*.45+Math.sin(phase*4+offset)*5;
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-70,cy+75+swing);
+      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+70,cy+75-swing);
     }
     ctx.stroke();
-    // head and face
+    // Head, blinking eyes, brows and expressive mouth.
     ctx.fillStyle="#f0bd91";ctx.beginPath();ctx.arc(x,cy-28,48,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#30251f";ctx.beginPath();ctx.arc(x-17,cy-35,5,0,Math.PI*2);ctx.arc(x+17,cy-35,5,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle="#7d3d32";ctx.lineWidth=4;ctx.beginPath();
-    if(action==="surprise"&&isWhite){ctx.arc(x,cy-10,9,0,Math.PI*2);}else if(action==="laugh"){ctx.arc(x,cy-9,12,0,Math.PI);}else if(audioLevel>.035 || action==="talk"){ctx.ellipse(x,cy-8,9,5+audioLevel*50,0,0,Math.PI*2);}else{ctx.arc(x,cy-14,13,.15,Math.PI-.15);}
+    const blink=(Math.sin(phase*2.7+offset*2.1)>0.985);
+    const eyeY=cy-(expression==="surprised"?38:35);
+    const eyeScale=expression==="surprised"?1.55:expression==="happy"?.72:1;
+    ctx.fillStyle="#30251f";
+    if(blink){ctx.strokeStyle="#30251f";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-25,eyeY);ctx.lineTo(x-10,eyeY);ctx.moveTo(x+10,eyeY);ctx.lineTo(x+25,eyeY);ctx.stroke();}
+    else{ctx.beginPath();ctx.ellipse(x-17,eyeY,5,6*eyeScale,0,0,Math.PI*2);ctx.ellipse(x+17,eyeY,5,6*eyeScale,0,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle="#5b342b";ctx.lineWidth=3;ctx.beginPath();
+    if(expression==="surprised"){ctx.arc(x,cy-8,9,0,Math.PI*2);}
+    else if(expression==="curious"){ctx.moveTo(x-25,cy-53);ctx.lineTo(x-10,cy-57);ctx.moveTo(x+10,cy-57);ctx.lineTo(x+25,cy-53);}
+    else if(expression==="sad"){ctx.arc(x,cy+4,13,Math.PI,Math.PI*2);}
+    else if(expression==="angry"){ctx.moveTo(x-26,cy-49);ctx.lineTo(x-10,cy-40);ctx.moveTo(x+10,cy-40);ctx.lineTo(x+26,cy-49);}
+    else if(expression==="happy"||expression==="excited"||action==="laugh"){ctx.arc(x,cy-16,14,.15,Math.PI-.15);}
     ctx.stroke();
-    // name tag
-    ctx.fillStyle="#fffdf8";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(isWhite?"WHITE":"RED",x,cy+190);
+    ctx.strokeStyle="#7d3d32";ctx.lineWidth=4;ctx.beginPath();
+    if(expression==="surprised"){ctx.ellipse(x,cy-8,8,11,0,0,Math.PI*2);}
+    else if(action==="laugh"){ctx.arc(x,cy-9,12,0,Math.PI);}
+    else if(speaking||audioLevel>.035){ctx.ellipse(x,cy-8,8,Math.max(3,4+audioLevel*38+Math.abs(Math.sin(phase*9))*3),0,0,Math.PI*2);}
+    else if(expression==="sad"){ctx.moveTo(x-12,cy-8);ctx.quadraticCurveTo(x,cy-17,x+12,cy-8);}
+    else{ctx.arc(x,cy-14,13,.15,Math.PI-.15);}
+    ctx.stroke();
+    ctx.fillStyle="#fffdf8";ctx.font="bold 18px Arial";ctx.textAlign="center";
+    ctx.fillText(isWhite?"WHITE":"RED",x,cy+190);
   }
   function drawScene(t) {
     const w=canvas.width,h=canvas.height;
@@ -616,8 +676,15 @@ WHITE: Wow! That is huge!</textarea>
       garden:{a:"#e47b42",b:"#6caa55",na:"GARDENER",nb:"HELPER"}
     };
     const palette=palettes[characterSet]||palettes.redwhite;
-    drawCharacter(155,520,palette.a,t,action,false);
-    drawCharacter(385,520,palette.b,t,action,true);
+    const motion=dialogueMotionAt(t);
+    const redActive=!motion || motion.speaker==="red" || motion.speaker==="both";
+    const whiteActive=!motion || motion.speaker==="white" || motion.speaker==="both";
+    const redAction=motion ? (redActive?motion.action:(motion.action==="surprise"?"think":"talk")) : action;
+    const whiteAction=motion ? (whiteActive?motion.action:(motion.action==="surprise"?"surprise":"talk")) : action;
+    const redExpression=motion ? (redActive?motion.expression:"curious") : "neutral";
+    const whiteExpression=motion ? (whiteActive?motion.expression:(motion.action==="surprise"?"surprised":"curious")) : "neutral";
+    drawCharacter(155,520,palette.a,t,redAction,false,redExpression,!!motion&&redActive);
+    drawCharacter(385,520,palette.b,t,whiteAction,true,whiteExpression,!!motion&&whiteActive);
     // Use selected character labels instead of fixed RED / WHITE labels.
     ctx.fillStyle="#fffdf8";ctx.font="bold 16px Arial";ctx.textAlign="center";
     ctx.fillText(palette.na,155,710);ctx.fillText(palette.nb,385,710);
@@ -734,7 +801,13 @@ WHITE: Wow! That is huge!</textarea>
     if(!$("sceneText").value.trim()) $("sceneText").value=transcript;
     drawScene(sceneElapsed);
     const actionLabel=$("action").selectedOptions[0]?.textContent||chosen;
-    message("dialogueAnalysis","Pagsusuri tapos na. Napiling action: "+actionLabel+". Basic keyword matching ito; hindi pa nito nauunawaan ang buong konteksto o awtomatikong kinikilala ang nagsasalita.","good");
+    const planned=transcript.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map((line,i)=>{
+      const lower=line.toLowerCase();
+      const rule=rules.find(r=>r.words.some(w=>lower.includes(w)));
+      const who=/^\s*(red|white)\s*:/i.exec(line)?.[1]?.toUpperCase()||"BOTH";
+      return `Scene beat ${i+1} · ${who}: ${rule?.action||"talk"} movement; ${rule?.action==="surprise"?"surprised":rule?.action==="think"?"curious":rule?.action==="laugh"||rule?.action==="cheer"?"happy":"responsive"} expression`;
+    });
+    message("dialogueAnalysis","Detected animated beats:\n"+planned.join("\n")+"\n\nHabang nagpe-play, bawat dialogue line ay may sariling gesture at expression. Local keyword-based animation ito; hindi voice emotion recognition.","good");
     message("jobStatus","Dialogue analyzed locally. Napiling action: "+actionLabel+". Walang audio na ipinadala sa server.","good");
   });
 
