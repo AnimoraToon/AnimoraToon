@@ -83,6 +83,23 @@
         <label for="prompt">Scene prompt / dialogue notes</label>
         <textarea id="prompt" maxlength="1800">RED points excitedly at a giant cassava plant. WHITE looks surprised, then waves. They talk together on a sunny Philippine farm.</textarea>
       </div>
+      <section class="asset-library" aria-labelledby="generationHeading">
+        <h2 id="generationHeading">AI Generation Setup · Option C</h2>
+        <div class="field">
+          <label for="generationMode">Generation mode (prepared, currently inactive)</label>
+          <select id="generationMode">
+            <option value="text-to-video" selected>Prompt-to-Video · Text prompt only</option>
+            <option value="image-to-video">Image-to-Video · Upload a reference image + prompt</option>
+          </select>
+        </div>
+        <div class="field hidden" id="referenceImageField">
+          <label for="referenceImage">Reference image (Image-to-Video)</label>
+          <input id="referenceImage" type="file" accept="image/png,image/jpeg,image/webp">
+          <p class="hint">Image stays on this device. This beta does not upload it or send a generation request.</p>
+        </div>
+        <div id="generationSetupStatus" class="status" aria-live="polite">Prompt-to-Video is selected. AI provider integration is not active; use Build local scene preview for the free browser preview.</div>
+        <p class="hint">The two modes are prepared in the interface only. No API key is stored in this page, no provider request is made, and no paid generation is started.</p>
+      </section>
       <div class="field">
         <label for="sceneText">On-screen text / dialogue / captions</label>
         <textarea id="sceneText" maxlength="1200" placeholder="Type what you want viewers to read, such as: RED: Look at this giant cassava!&#10;WHITE: Wow! That is huge!">RED: Look at this giant cassava!
@@ -229,7 +246,7 @@ WHITE: Wow! That is huge!</textarea>
     $("signOut").classList.toggle("hidden", !user);
     $("authCard").classList.add("hidden");
 
-    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration", "visualStyle", "characterSet", "backgroundSet", "sceneProps", "extraProp"];
+    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration", "visualStyle", "characterSet", "backgroundSet", "sceneProps", "extraProp", "generationMode", "referenceImage"];
     ownerControls.forEach(id => { $(id).disabled = !isOwner; });
 
     if (!user) {
@@ -555,6 +572,30 @@ WHITE: Wow! That is huge!</textarea>
     if(audioEl.src){audioEl.currentTime=0;audioEl.play().catch(()=>{});}
     updatePlaybackButtons();animate(sceneStart);message("jobStatus","Playing your local 2D preview. Target style: "+$("visualStyle").value+".","good");
   }
+  $("generationMode").addEventListener("change",()=>{
+    const imageMode = $("generationMode").value === "image-to-video";
+    $("referenceImageField").classList.toggle("hidden", !imageMode);
+    if (!imageMode) $("referenceImage").value = "";
+    message("generationSetupStatus", imageMode
+      ? "Image-to-Video selected. Choose a PNG, JPG or WebP reference image if you want to prepare the scene. The file stays local; AI generation is not connected."
+      : "Prompt-to-Video selected. Your scene prompt is the planned input. AI generation is not connected; no provider request will be sent.", "good");
+  });
+  $("referenceImage").addEventListener("change",()=>{
+    const file = $("referenceImage").files?.[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      $("referenceImage").value = "";
+      message("generationSetupStatus", "Please choose a PNG, JPG or WebP image.", "bad");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      $("referenceImage").value = "";
+      message("generationSetupStatus", "The reference image must be 10 MB or smaller for this local preparation step.", "bad");
+      return;
+    }
+    message("generationSetupStatus", "Reference image selected: " + file.name + ". It remains on this device and has not been uploaded or sent to an AI provider.", "good");
+  });
+
   $("audioFile").addEventListener("change",()=>{
     const file=$("audioFile").files?.[0];if(!file)return;
     if(!file.type.startsWith("audio/")){message("jobStatus","Please choose an audio file.","bad");$("audioFile").value="";return;}
