@@ -85,7 +85,7 @@
       <div class="field">
         <label for="visualStyle">Target animation style</label>
         <select id="visualStyle"><option value="3D Cartoon Movie" selected>3D Cartoon Movie · Default target</option><option value="3D Anime">3D Anime</option><option value="2D Cartoon">2D Cartoon</option><option value="Storybook Animation">Storybook Animation</option><option value="Cinematic 3D">Cinematic 3D</option></select>
-        <p class="hint">Choose a visual direction and an animation skill. This local browser renderer creates a simple 2D preview in portrait 9:16 format; true AI/3D generation requires a connected generation engine.</p>
+        <p class="hint">Choose a visual direction and an animation skill. Choose one or two characters, then select a child, woman, man, papa, mama, lolo, lola and other family roles. The rig uses a connected head-neck-torso silhouette with role-based hair, clothing and facial details. It remains 2D; true AI/3D generation requires a connected generation engine.</p>
       </div>
       <div class="field">
         <label for="prompt">Scene prompt / dialogue notes</label>
@@ -125,6 +125,7 @@ WHITE: Wow! That is huge!</textarea>
         <h2 id="assetHeading">03 · Character & Asset Library</h2>
         <p class="hint">Pumili ng characters, background, at mga bagay na isasama sa local scene preview.</p>
         <div class="row">
+          <div class="field"><label for="characterCount">Bilang ng characters</label><select id="characterCount"><option value="1">Isang character</option><option value="2" selected>Dalawang characters</option></select></div>
           <div class="field"><label for="characterSet">Character set</label>
             <select id="characterSet">
               <option value="redwhite" selected>RED & WHITE</option>
@@ -145,6 +146,15 @@ WHITE: Wow! That is huge!</textarea>
             </select>
           </div>
         </div>
+        <div class="row" id="characterChoices">
+          <div class="field"><label for="characterA">Character 1 — piliin ang role</label><select id="characterA">
+            <option value="boy" selected>Batang lalaki</option><option value="girl">Batang babae</option><option value="man">Lalaki</option><option value="woman">Babae</option><option value="papa">Papa</option><option value="mama">Mama</option><option value="grandpa">Lolo</option><option value="grandma">Lola</option><option value="teenboy">Binatilyo</option><option value="teengirl">Dalagita</option><option value="toddler">Paslit</option><option value="baby">Baby</option><option value="uncle">Tito</option><option value="aunt">Tita</option><option value="custom">Custom character</option>
+          </select></div>
+          <div class="field" id="characterBWrap"><label for="characterB">Character 2 — piliin ang role</label><select id="characterB">
+            <option value="girl" selected>Batang babae</option><option value="boy">Batang lalaki</option><option value="man">Lalaki</option><option value="woman">Babae</option><option value="papa">Papa</option><option value="mama">Mama</option><option value="grandpa">Lolo</option><option value="grandma">Lola</option><option value="teenboy">Binatilyo</option><option value="teengirl">Dalagita</option><option value="toddler">Paslit</option><option value="baby">Baby</option><option value="uncle">Tito</option><option value="aunt">Tita</option><option value="custom">Custom character</option>
+          </select></div>
+        </div>
+        <p class="hint">Puwedeng isang character lang o pares/pamilya. Ang role selection ay gagamitin para sa hairstyle, outfit palette at facial design.</p>
         <div class="field">
           <label for="sceneProps">Objects & decorations (multiple selection)</label>
           <select id="sceneProps" multiple size="7" aria-describedby="propsHint">
@@ -197,7 +207,7 @@ WHITE: Wow! That is huge!</textarea>
         <button id="pauseScene" type="button" class="secondary" disabled>Pause</button>
         <button id="resumeScene" type="button" class="secondary" disabled>Resume</button>
       </div>
-      <p class="hint">Local preview mode: the browser draws original simple 2D characters in a vertical 9:16 frame. Paste your audio transcript and use Analyze dialogue to select a basic action from the words and emotion cues. Audio playback is synchronized with the preview, but automatic speech recognition is not connected yet. This renderer does not create AI artwork or true 3D animation.</p>
+      <p class="hint">Local preview mode: the browser draws original 2D cartoon characters with taller, slimmer full-body proportions in a vertical 9:16 frame. Paste your audio transcript and use Analyze dialogue to select a basic action from the words and emotion cues. Audio playback is synchronized with the preview, but automatic speech recognition is not connected yet. This renderer does not create AI artwork or true 3D animation. Prompt cues are interpreted by local keyword rules, not a full AI motion model.</p>
       <div id="jobStatus" class="status" aria-live="polite">Sign in with the owner account to use the studio.</div>
     </div>
 
@@ -267,7 +277,7 @@ WHITE: Wow! That is huge!</textarea>
     $("signOut").classList.toggle("hidden", !user);
     $("authCard").classList.add("hidden");
 
-    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration", "visualStyle", "characterSet", "backgroundSet", "sceneProps", "extraProp", "generationMode", "referenceImage", "skillConsistency", "skillStoryboard", "skillMotion", "buildSkills"];
+    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration", "visualStyle", "characterSet", "characterCount", "characterA", "characterB", "backgroundSet", "sceneProps", "extraProp", "generationMode", "referenceImage", "skillConsistency", "skillStoryboard", "skillMotion", "buildSkills"];
     ownerControls.forEach(id => { $(id).disabled = !isOwner; });
 
     if (!user) {
@@ -494,7 +504,15 @@ WHITE: Wow! That is huge!</textarea>
   }
 
   $("buildSkills").addEventListener("click", buildAnimoraSkillPlan);
-  ["prompt","characterSet","visualStyle","backgroundSet","action"].forEach(id=>{
+
+  function syncCharacterChoices(){
+    const one=$("characterCount")?.value==="1";
+    $("characterBWrap")?.classList.toggle("hidden",one);
+  }
+  $("characterCount")?.addEventListener("change",syncCharacterChoices);
+  syncCharacterChoices();
+
+  ["prompt","characterSet","visualStyle","backgroundSet","action","characterCount","characterA","characterB"].forEach(id=>{
     $(id).addEventListener("change",()=>{ if(!$("skillOutput").classList.contains("hidden")) message("skillStatus","May nabagong input. Pindutin ulit ang Build Skill Plan para i-update.", ""); });
   });
 
@@ -518,8 +536,9 @@ WHITE: Wow! That is huge!</textarea>
     ctx.fillStyle=fill; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
   }
   function dialogueMotionAt(t) {
-    const raw=$("dialogueTranscript").value.trim();
-    const lines=raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    const transcript=$("dialogueTranscript").value.trim();
+    const raw=transcript || $("prompt").value.trim();
+    const lines=raw.split(transcript?/\r?\n/:/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
     const rules=[
       {action:"surprise",expression:"surprised",words:["wow","gulat","nagulat","surprise","what","huh","talaga ba"]},
       {action:"laugh",expression:"happy",words:["haha","laugh","tawa","nakakatawa","funny"]},
@@ -530,7 +549,10 @@ WHITE: Wow! That is huge!</textarea>
       {action:"run",expression:"determined",words:["takbo","run","habol","tumakbo"]},
       {action:"walk",expression:"curious",words:["lakad","walk","pumunta","lumakad"]},
       {action:"point",expression:"excited",words:["tingnan","look at","ito","diyan","doon","point","ituturo"]},
-      {action:"wave",expression:"happy",words:["hello","hi","kumusta","goodbye","paalam","wave"]},
+      {action:"wave",expression:"happy",words:["hello","hi","kumusta","goodbye","paalam","wave","kaway","kumaway"]},
+      {action:"walk",expression:"curious",words:["walks","walking","naglalakad","lumakad","lakad"]},
+      {action:"point",expression:"excited",words:["points","pointing","turo","itinuro","ituturo"]},
+      {action:"cheer",expression:"excited",words:["celebrates","celebrating","masaya","excitedly","excited"]},
       {action:"think",expression:"curious",words:["isip","hmm","maybe","siguro","iniisip","think"]},
       {action:"bow",expression:"gentle",words:["salamat","thank you","paumanhin","sorry","pagbati"]}
     ];
@@ -544,77 +566,177 @@ WHITE: Wow! That is huge!</textarea>
     return {speaker,action:rule?.action||"talk",expression:rule?.expression||(speaker==="white"?"curious":"happy"),line,index,total:lines.length};
   }
 
-  function drawCharacter(x,y,shirt,phase,action,isWhite,expression="neutral",speaking=false) {
+  const characterProfiles={
+    boy:{label:"BATANG LALAKI",skin:"#d99569",hair:"#29242a",hairHi:"#51414a",shirt:"#d83e37",shoe:"#473b3a",accent:"#ffd15c",hairStyle:"short",kind:"child"},
+    girl:{label:"BATANG BABAE",skin:"#f0bd98",hair:"#49302d",hairHi:"#80564a",shirt:"#e889b8",shoe:"#70485f",accent:"#ffe08a",hairStyle:"long",kind:"child"},
+    man:{label:"LALAKI",skin:"#c98761",hair:"#29242a",hairHi:"#51414a",shirt:"#3978b9",shoe:"#3d3737",accent:"#e7c16c",hairStyle:"short",kind:"adult"},
+    woman:{label:"BABAE",skin:"#edbd9b",hair:"#3c2928",hairHi:"#785148",shirt:"#b56b9b",shoe:"#594054",accent:"#f6d17a",hairStyle:"long",kind:"adult"},
+    papa:{label:"PAPA",skin:"#bd805e",hair:"#302a2b",hairHi:"#655052",shirt:"#477b69",shoe:"#3e3530",accent:"#e9c16e",hairStyle:"short",kind:"adult"},
+    mama:{label:"MAMA",skin:"#e9b493",hair:"#392827",hairHi:"#805247",shirt:"#bd718f",shoe:"#624455",accent:"#f4d27b",hairStyle:"long",kind:"adult"},
+    grandpa:{label:"LOLO",skin:"#c99a7a",hair:"#b8b7b0",hairHi:"#e8e5dd",shirt:"#66849a",shoe:"#4a4542",accent:"#e5c77e",hairStyle:"silver",kind:"elder"},
+    grandma:{label:"LOLA",skin:"#e8c0a4",hair:"#b7b5ae",hairHi:"#eee9df",shirt:"#9b78a8",shoe:"#51444e",accent:"#f4d27b",hairStyle:"bun",kind:"elder"},
+    teenboy:{label:"BINATILYO",skin:"#cf936e",hair:"#29242a",hairHi:"#51414a",shirt:"#3f83a7",shoe:"#473b3a",accent:"#ffd15c",hairStyle:"spiky",kind:"teen"},
+    teengirl:{label:"DALAGITA",skin:"#edbd98",hair:"#3d2929",hairHi:"#81564a",shirt:"#c77da5",shoe:"#60465c",accent:"#ffe08a",hairStyle:"long",kind:"teen"},
+    toddler:{label:"PASLIT",skin:"#e8b18c",hair:"#3c2b29",hairHi:"#765044",shirt:"#e6a34e",shoe:"#66504a",accent:"#fff0a8",hairStyle:"soft",kind:"toddler"},
+    baby:{label:"BABY",skin:"#f0c5a5",hair:"#6b5048",hairHi:"#a27b6d",shirt:"#9ac9d9",shoe:"#eee7df",accent:"#fff0b8",hairStyle:"soft",kind:"baby"},
+    uncle:{label:"TITO",skin:"#c98a66",hair:"#30282a",hairHi:"#665052",shirt:"#548c83",shoe:"#413a37",accent:"#e9c16e",hairStyle:"short",kind:"adult"},
+    aunt:{label:"TITA",skin:"#e9b899",hair:"#422d2b",hairHi:"#80564b",shirt:"#b77ba0",shoe:"#594455",accent:"#f4d27b",hairStyle:"long",kind:"adult"},
+    custom:{label:"CUSTOM",skin:"#d99d7b",hair:"#382b2a",hairHi:"#78564b",shirt:"#7d78b8",shoe:"#49404a",accent:"#f2d27d",hairStyle:"short",kind:"adult"}
+  };
+  function drawCharacter(x,y,shirt,phase,action,isWhite,expression="neutral",speaking=false,profile=null) {
+    // Stylized full-body cartoon rig with taller proportions, connected neck/torso, articulated limbs and expressive face.
     const moving=["walk","run","dance","jump","cheer","wave","point","clap","laugh"].includes(action);
-    const offset=isWhite?1:0;
-    const bob=action==="jump"?Math.abs(Math.sin(phase*4+offset))*-42:
-      moving?Math.sin(phase*(action==="run"?9:5)+offset)*10:Math.sin(phase*2+offset)*3;
+    const offset=isWhite?1.35:0;
+    const strideRate=action==="run"?10:action==="walk"?5.2:action==="dance"?6.4:4.4;
+    const bob=action==="jump"?-Math.abs(Math.sin(phase*4+offset))*42:
+      moving?Math.sin(phase*strideRate+offset)*7:Math.sin(phase*2.2+offset)*2.5;
     const cy=y+bob;
-    const step=(action==="walk"||action==="dance"||action==="run")?
-      Math.sin(phase*(action==="run"?9:5)+offset)*(action==="run"?25:17):0;
-    // Legs with alternating stride.
-    ctx.strokeStyle="#30251f";ctx.lineWidth=15;ctx.lineCap="round";
-    ctx.beginPath();
-    ctx.moveTo(x-17,cy+105);ctx.lineTo(x-20+step,cy+158);
-    ctx.moveTo(x+17,cy+105);ctx.lineTo(x+20-step,cy+158);ctx.stroke();
-    roundedRect(x-43,cy+83,86,40,12,"#252a31");
-    roundedRect(x-48,cy+5,96,91,24,shirt);
-    // Arms: gesture changes continuously while the action is active.
-    const waveLift=Math.sin(phase*7+offset)*12;
-    ctx.strokeStyle=shirt;ctx.lineWidth=19;ctx.lineCap="round";ctx.beginPath();
-    if(action==="wave"){
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-66,cy+62);
-      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+65,cy-32+waveLift);
-    }else if(action==="cheer"){
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-72,cy-28+waveLift);
-      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+72,cy-28-waveLift);
-    }else if(action==="point"){
-      const target=isWhite?1:0;
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-65,cy+68);
-      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+82,cy-5+Math.sin(phase*3)*5);
-    }else if(action==="clap"){
-      const clap=Math.abs(Math.sin(phase*7))*23;
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-12-clap,cy+38);
-      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+12+clap,cy+38);
-    }else if(action==="think"){
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-62,cy+5);
-      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+18,cy-5);
-    }else if(action==="bow"){
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-58,cy+72);
-      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+58,cy+72);
-    }else if(action==="surprise"){
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-68,cy-2);
-      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+68,cy-2);
-    }else{
-      const swing=step*.45+Math.sin(phase*4+offset)*5;
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-70,cy+75+swing);
-      ctx.moveTo(x+42,cy+25);ctx.lineTo(x+70,cy+75-swing);
+    const step=(action==="walk"||action==="dance"||action==="run")
+      ?Math.sin(phase*strideRate+offset)*(action==="run"?25:action==="walk"?17:21):0;
+    const headTilt=(expression==="curious"?Math.sin(phase*1.5+offset)*.07:
+      expression==="surprised"?Math.sin(phase*2+offset)*.035:Math.sin(phase*1.1+offset)*.018);
+    profile=profile||characterProfiles[isWhite?"girl":"boy"];
+    const roleScale=profile.kind==="baby"?.68:profile.kind==="toddler"?.78:profile.kind==="child"?.9:profile.kind==="teen"?.96:profile.kind==="elder"?1.02:1;
+    // Taller, more balanced cartoon proportions: narrower silhouette, longer torso and legs.
+    // Scale around the feet so every character stays grounded while moving.
+    ctx.save();ctx.translate(x,y);ctx.scale(roleScale*0.90,roleScale*1.20);ctx.translate(-x,-y);
+    shirt=profile.shirt||shirt;
+    const skin=profile.skin, skinShadow=profile.kind==="elder"?"#a87962":(isWhite?"#d99f7e":"#b96e50");
+    const hair=profile.hair, hairHi=profile.hairHi, shoe=profile.shoe, accent=profile.accent;
+    const legSwing=step*.72;
+    const armSwing=Math.sin(phase*strideRate+offset)*12;
+
+    // Ground shadow and feet.
+    ctx.save();
+    ctx.globalAlpha=.2;ctx.fillStyle="#273b2a";
+    ctx.beginPath();ctx.ellipse(x,cy+166,64,13,0,0,Math.PI*2);ctx.fill();ctx.restore();
+    ctx.lineCap="round";ctx.lineJoin="round";
+
+    // Legs, socks and rounded sneakers.
+    ctx.strokeStyle=skinShadow;ctx.lineWidth=17;
+    ctx.beginPath();ctx.moveTo(x-19,cy+105);ctx.lineTo(x-22+legSwing,cy+151);
+    ctx.moveTo(x+19,cy+105);ctx.lineTo(x+22-legSwing,cy+151);ctx.stroke();
+    ctx.fillStyle=shoe;
+    ctx.beginPath();ctx.ellipse(x-27+legSwing,cy+157,22,12,-.12,0,Math.PI*2);
+    ctx.ellipse(x+27-legSwing,cy+157,22,12,.12,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=accent;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(x-39+legSwing,cy+157);ctx.lineTo(x-19+legSwing,cy+157);
+    ctx.moveTo(x+15-legSwing,cy+157);ctx.lineTo(x+38-legSwing,cy+157);ctx.stroke();
+
+    // Neck and body with layered shirt shading.
+    // Neck overlaps deeply into the torso and jaw: one continuous silhouette, no floating/separate neck.
+    roundedRect(x-18,cy+13,36,58,13,skin);
+    roundedRect(x-51,cy+53,102,80,27,"#00000018");
+    roundedRect(x-51,cy+48,102,84,27,shirt);
+    const shirtShade=ctx.createLinearGradient(x-48,cy+52,x+50,cy+125);
+    shirtShade.addColorStop(0,"#ffffff42");shirtShade.addColorStop(.55,"#ffffff08");shirtShade.addColorStop(1,"#00000020");
+    roundedRect(x-51,cy+48,102,84,27,shirtShade);
+    // Collar and small emblem.
+    ctx.strokeStyle="#ffffffb8";ctx.lineWidth=4;ctx.beginPath();
+    ctx.moveTo(x-16,cy+51);ctx.quadraticCurveTo(x,cy+70,x+16,cy+51);ctx.stroke();
+    ctx.fillStyle=accent;ctx.beginPath();ctx.arc(x+25,cy+91,5,0,Math.PI*2);ctx.fill();
+
+    // Arms and hands with action-specific poses.
+    const wave=Math.sin(phase*8+offset)*15;
+    const clapGap=Math.abs(Math.sin(phase*7+offset))*19;
+    let leftEnd=[x-70,cy+105+armSwing],rightEnd=[x+70,cy+105-armSwing];
+    if(action==="wave"){leftEnd=[x-69,cy+95];rightEnd=[x+68,cy-29+wave];}
+    if(action==="cheer"){leftEnd=[x-70,cy-25+wave];rightEnd=[x+70,cy-25-wave];}
+    if(action==="point"){leftEnd=[x-68,cy+102];rightEnd=[x+88,cy-2+Math.sin(phase*3)*5];}
+    if(action==="clap"){leftEnd=[x-12-clapGap,cy+66];rightEnd=[x+12+clapGap,cy+66];}
+    if(action==="think"){leftEnd=[x-65,cy+82];rightEnd=[x+22,cy+3];}
+    if(action==="bow"){leftEnd=[x-58,cy+112];rightEnd=[x+58,cy+112];}
+    if(action==="surprise"){leftEnd=[x-72,cy+12];rightEnd=[x+72,cy+12];}
+    if(action==="laugh"){leftEnd=[x-52,cy+45];rightEnd=[x+52,cy+45];}
+    if(action==="dance"){leftEnd=[x-82,cy+45+wave];rightEnd=[x+82,cy+45-wave];}
+    if(action==="walk"||action==="run"){leftEnd=[x-68,cy+91+armSwing];rightEnd=[x+68,cy+91-armSwing];}
+    ctx.strokeStyle=shirt;ctx.lineWidth=21;ctx.beginPath();
+    ctx.moveTo(x-42,cy+70);ctx.quadraticCurveTo(x-58,cy+76,leftEnd[0],leftEnd[1]);
+    ctx.moveTo(x+42,cy+70);ctx.quadraticCurveTo(x+58,cy+76,rightEnd[0],rightEnd[1]);ctx.stroke();
+    ctx.fillStyle=skin;ctx.beginPath();ctx.arc(leftEnd[0],leftEnd[1],12,0,Math.PI*2);
+    ctx.arc(rightEnd[0],rightEnd[1],12,0,Math.PI*2);ctx.fill();
+    // Finger detail for pointing and waving.
+    if(action==="point"||action==="wave"){
+      ctx.strokeStyle=skin;ctx.lineWidth=5;ctx.beginPath();
+      if(action==="point"){ctx.moveTo(rightEnd[0]+2,rightEnd[1]);ctx.lineTo(rightEnd[0]+17,rightEnd[1]-9);}
+      else{ctx.moveTo(rightEnd[0],rightEnd[1]-5);ctx.lineTo(rightEnd[0]+5,rightEnd[1]-20);}
+      ctx.stroke();
     }
+
+    // Ears, face and soft cheek shading.
+    ctx.fillStyle=skinShadow;ctx.beginPath();ctx.arc(x-45,cy-28,12,0,Math.PI*2);ctx.arc(x+45,cy-28,12,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=skin;ctx.save();ctx.translate(x,cy-28);ctx.rotate(headTilt);
+    ctx.beginPath();ctx.ellipse(0,0,48,53,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=skinShadow;ctx.lineWidth=2;ctx.stroke();
+    // Cheeks and blush.
+    ctx.globalAlpha=.28;ctx.fillStyle="#ed6d75";
+    ctx.beginPath();ctx.ellipse(-29,13,10,5,0,0,Math.PI*2);ctx.ellipse(29,13,10,5,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+
+    // Hair cap, side locks and fringe.
+    ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(-47,-12);
+    ctx.quadraticCurveTo(-57,-62,-10,-57);ctx.quadraticCurveTo(25,-69,46,-35);
+    ctx.lineTo(43,-10);ctx.quadraticCurveTo(29,-26,19,-36);
+    ctx.quadraticCurveTo(5,-14,-5,-30);ctx.quadraticCurveTo(-20,-10,-31,-27);
+    ctx.lineTo(-39,-8);ctx.closePath();ctx.fill();
+    ctx.fillStyle=hairHi;ctx.globalAlpha=.7;
+    ctx.beginPath();ctx.ellipse(-15,-48,18,5,-.2,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    // Side hair locks.
+    ctx.fillStyle=hair;ctx.beginPath();ctx.ellipse(-43,-9,8,19,-.25,0,Math.PI*2);ctx.ellipse(43,-8,8,18,.25,0,Math.PI*2);ctx.fill();
+    if(profile.hairStyle==="long"){
+      ctx.beginPath();ctx.ellipse(-47,17,10,34,-.08,0,Math.PI*2);ctx.ellipse(47,17,10,34,.08,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=hairHi;ctx.globalAlpha=.65;ctx.beginPath();ctx.moveTo(-43,-30);ctx.quadraticCurveTo(-10,-66,28,-39);ctx.strokeStyle=hairHi;ctx.lineWidth=4;ctx.stroke();ctx.globalAlpha=1;
+    } else if(profile.hairStyle==="bun"){
+      ctx.beginPath();ctx.arc(0,-55,15,0,Math.PI*2);ctx.fill();
+    } else if(profile.hairStyle==="spiky"){
+      ctx.beginPath();ctx.moveTo(-34,-43);ctx.lineTo(-43,-63);ctx.lineTo(-20,-52);ctx.lineTo(-9,-70);ctx.lineTo(2,-52);ctx.lineTo(21,-65);ctx.lineTo(27,-43);ctx.closePath();ctx.fill();
+    } else if(profile.hairStyle==="silver"){
+      ctx.strokeStyle=hairHi;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-28,-48);ctx.quadraticCurveTo(0,-62,30,-46);ctx.stroke();
+    }
+
+    // Brows, eyes, irises and highlights.
+    const surprised=expression==="surprised"||expression==="excited";
+    const eyeY=expression==="surprised"?-10:-7;
+    const eyeOpen=expression==="surprised"?1.55:expression==="happy"?.62:expression==="sad"?.82:1;
+    const blink=Math.sin(phase*2.55+offset*2.3)>.986;
+    const browTilt=expression==="angry"?7:expression==="sad"?-5:expression==="curious"?-4:0;
+    ctx.strokeStyle=hair;ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();
+    ctx.moveTo(-29,-25+browTilt);ctx.quadraticCurveTo(-18,-30+browTilt,-9,-25);
+    ctx.moveTo(9,-25);ctx.quadraticCurveTo(19,-30+browTilt,29,-25+browTilt);ctx.stroke();
+    if(blink||expression==="happy"){
+      ctx.strokeStyle="#34272a";ctx.lineWidth=3.5;ctx.beginPath();
+      ctx.moveTo(-27,eyeY);ctx.quadraticCurveTo(-18,eyeY+7,-9,eyeY);
+      ctx.moveTo(9,eyeY);ctx.quadraticCurveTo(18,eyeY+7,27,eyeY);ctx.stroke();
+    }else{
+      ctx.fillStyle="#fffdf8";ctx.beginPath();
+      ctx.ellipse(-18,eyeY,9,11*eyeOpen,0,0,Math.PI*2);
+      ctx.ellipse(18,eyeY,9,11*eyeOpen,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=isWhite?"#4a8c9b":"#70452f";ctx.beginPath();
+      ctx.arc(-17,eyeY+1,5.5*eyeOpen,0,Math.PI*2);ctx.arc(19,eyeY+1,5.5*eyeOpen,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#211b20";ctx.beginPath();
+      ctx.arc(-17,eyeY+1,2.8*eyeOpen,0,Math.PI*2);ctx.arc(19,eyeY+1,2.8*eyeOpen,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-19,eyeY-2,2.4,0,Math.PI*2);ctx.arc(17,eyeY-2,2.4,0,Math.PI*2);ctx.fill();
+    }
+
+    if(profile.kind==="elder"){
+      ctx.strokeStyle="#75645b";ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(-18,eyeY,13,11,0,0,Math.PI*2);ctx.ellipse(18,eyeY,13,11,0,0,Math.PI*2);ctx.moveTo(-5,eyeY);ctx.lineTo(5,eyeY);ctx.stroke();
+    }
+    // Tiny nose and expression-specific mouth.
+    ctx.fillStyle=skinShadow;ctx.beginPath();ctx.ellipse(0,8,3,2,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#854b45";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();
+    if(expression==="surprised"){ctx.ellipse(0,23,7,10,0,0,Math.PI*2);}
+    else if(expression==="sad"){ctx.arc(0,31,12,Math.PI+0.15,Math.PI*2-.15);}
+    else if(expression==="angry"){ctx.moveTo(-12,25);ctx.lineTo(12,25);}
+    else if(expression==="happy"||expression==="excited"||action==="laugh"){ctx.arc(0,16,15,.15,Math.PI-.15);}
+    else if(speaking||audioLevel>.035){ctx.ellipse(0,22,7,Math.max(3,4+audioLevel*35+Math.abs(Math.sin(phase*9))*3),0,0,Math.PI*2);}
+    else{ctx.moveTo(-11,20);ctx.quadraticCurveTo(0,27,11,20);}
     ctx.stroke();
-    // Head, blinking eyes, brows and expressive mouth.
-    ctx.fillStyle="#f0bd91";ctx.beginPath();ctx.arc(x,cy-28,48,0,Math.PI*2);ctx.fill();
-    const blink=(Math.sin(phase*2.7+offset*2.1)>0.985);
-    const eyeY=cy-(expression==="surprised"?38:35);
-    const eyeScale=expression==="surprised"?1.55:expression==="happy"?.72:1;
-    ctx.fillStyle="#30251f";
-    if(blink){ctx.strokeStyle="#30251f";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-25,eyeY);ctx.lineTo(x-10,eyeY);ctx.moveTo(x+10,eyeY);ctx.lineTo(x+25,eyeY);ctx.stroke();}
-    else{ctx.beginPath();ctx.ellipse(x-17,eyeY,5,6*eyeScale,0,0,Math.PI*2);ctx.ellipse(x+17,eyeY,5,6*eyeScale,0,0,Math.PI*2);ctx.fill();}
-    ctx.strokeStyle="#5b342b";ctx.lineWidth=3;ctx.beginPath();
-    if(expression==="surprised"){ctx.arc(x,cy-8,9,0,Math.PI*2);}
-    else if(expression==="curious"){ctx.moveTo(x-25,cy-53);ctx.lineTo(x-10,cy-57);ctx.moveTo(x+10,cy-57);ctx.lineTo(x+25,cy-53);}
-    else if(expression==="sad"){ctx.arc(x,cy+4,13,Math.PI,Math.PI*2);}
-    else if(expression==="angry"){ctx.moveTo(x-26,cy-49);ctx.lineTo(x-10,cy-40);ctx.moveTo(x+10,cy-40);ctx.lineTo(x+26,cy-49);}
-    else if(expression==="happy"||expression==="excited"||action==="laugh"){ctx.arc(x,cy-16,14,.15,Math.PI-.15);}
-    ctx.stroke();
-    ctx.strokeStyle="#7d3d32";ctx.lineWidth=4;ctx.beginPath();
-    if(expression==="surprised"){ctx.ellipse(x,cy-8,8,11,0,0,Math.PI*2);}
-    else if(action==="laugh"){ctx.arc(x,cy-9,12,0,Math.PI);}
-    else if(speaking||audioLevel>.035){ctx.ellipse(x,cy-8,8,Math.max(3,4+audioLevel*38+Math.abs(Math.sin(phase*9))*3),0,0,Math.PI*2);}
-    else if(expression==="sad"){ctx.moveTo(x-12,cy-8);ctx.quadraticCurveTo(x,cy-17,x+12,cy-8);}
-    else{ctx.arc(x,cy-14,13,.15,Math.PI-.15);}
-    ctx.stroke();
+    // Optional freckles and hair accessory make the two designs easier to distinguish.
+    if(isWhite){ctx.fillStyle="#9b6451";ctx.globalAlpha=.5;for(const dx of [-33,-27,27,33]){ctx.beginPath();ctx.arc(dx,16,1.5,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}
+    else{ctx.fillStyle=accent;ctx.beginPath();ctx.arc(31,-43,7,0,Math.PI*2);ctx.fill();}
+    ctx.restore();
     ctx.fillStyle="#fffdf8";ctx.font="bold 18px Arial";ctx.textAlign="center";
-    ctx.fillText(isWhite?"WHITE":"RED",x,cy+190);
+    ctx.fillText(profile.label|| (isWhite?"WHITE":"RED"),x,cy+190);
+    ctx.restore();
   }
   function drawScene(t) {
     const w=canvas.width,h=canvas.height;
@@ -676,6 +798,9 @@ WHITE: Wow! That is huge!</textarea>
       garden:{a:"#e47b42",b:"#6caa55",na:"GARDENER",nb:"HELPER"}
     };
     const palette=palettes[characterSet]||palettes.redwhite;
+    const profileA=characterProfiles[$("characterA")?.value||"boy"];
+    const profileB=characterProfiles[$("characterB")?.value||"girl"];
+    const count=Number($("characterCount")?.value||2);
     const motion=dialogueMotionAt(t);
     const redActive=!motion || motion.speaker==="red" || motion.speaker==="both";
     const whiteActive=!motion || motion.speaker==="white" || motion.speaker==="both";
@@ -683,11 +808,12 @@ WHITE: Wow! That is huge!</textarea>
     const whiteAction=motion ? (whiteActive?motion.action:(motion.action==="surprise"?"surprise":"talk")) : action;
     const redExpression=motion ? (redActive?motion.expression:"curious") : "neutral";
     const whiteExpression=motion ? (whiteActive?motion.expression:(motion.action==="surprise"?"surprised":"curious")) : "neutral";
-    drawCharacter(155,520,palette.a,t,redAction,false,redExpression,!!motion&&redActive);
-    drawCharacter(385,520,palette.b,t,whiteAction,true,whiteExpression,!!motion&&whiteActive);
-    // Use selected character labels instead of fixed RED / WHITE labels.
+    const firstX=count===1?270:155, secondX=385;
+    drawCharacter(firstX,520,profileA.shirt,t,redAction,false,redExpression,!!motion&&redActive,profileA);
+    if(count===2) drawCharacter(secondX,520,profileB.shirt,t,whiteAction,true,whiteExpression,!!motion&&whiteActive,profileB);
     ctx.fillStyle="#fffdf8";ctx.font="bold 16px Arial";ctx.textAlign="center";
-    ctx.fillText(palette.na,155,710);ctx.fillText(palette.nb,385,710);
+    ctx.fillText(profileA.label,firstX,710);
+    if(count===2)ctx.fillText(profileB.label,secondX,710);
 
     // Title and readable caption panel.
     const title=$("storyTitle").value.trim();
