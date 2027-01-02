@@ -39,6 +39,14 @@
     .hidden{display:none!important}.hint{font-size:12px;color:var(--muted);line-height:1.5}
     footer{text-align:center;padding:28px 20px 40px;color:#88796d;font-size:12px}
     @media(max-width:760px){.grid{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.row{grid-template-columns:1fr}header{padding:15px 18px}.authbar{flex-wrap:wrap;justify-content:end}.preview{max-width:100%;max-height:76vh!important;margin:0 auto}}
+
+    .skill-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+    .skill-card{display:flex;gap:10px;align-items:flex-start;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+    .skill-card input{width:18px;height:18px;accent-color:var(--brown);margin-top:2px;flex:0 0 auto}
+    .skill-card strong{display:block;font-size:13px}.skill-card small{display:block;color:var(--muted);font-size:11px;line-height:1.5;margin-top:5px}
+    .skill-output{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:13px;line-height:1.55}
+    .skill-output h3{font:700 15px Outfit,sans-serif;margin:12px 0 5px}.skill-output ol{padding-left:20px;margin:6px 0}
+    @media(max-width:720px){.skill-grid{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -161,6 +169,19 @@ WHITE: Wow! That is huge!</textarea>
         </div>
         <div class="status" id="assetStatus" aria-live="polite">Pumili ng assets para makita sa preview.</div>
       </section>
+
+      <section class="asset-library" id="skillsStudio" aria-labelledby="skillsHeading">
+        <h2 id="skillsHeading">04 · AnimoraToon Core Skills</h2>
+        <p class="hint">Tatlong magkakaugnay na skills ang tutulong magplano ng consistent characters, scenes at galaw bago buuin ang local preview.</p>
+        <div class="skill-grid">
+          <label class="skill-card"><input id="skillConsistency" type="checkbox" checked><span><strong>Character Consistency</strong><small>Panatilihin ang character set, pangalan, kulay at visual identity sa lahat ng scenes.</small></span></label>
+          <label class="skill-card"><input id="skillStoryboard" type="checkbox" checked><span><strong>Storyboard Builder</strong><small>Hatiin ang prompt sa scenes at ayusin ang sequence ng events.</small></span></label>
+          <label class="skill-card"><input id="skillMotion" type="checkbox" checked><span><strong>Animation & Motion</strong><small>Magmungkahi ng action, expression, gestures at camera movement.</small></span></label>
+        </div>
+        <div class="actions"><button id="buildSkills" type="button" class="secondary">Build Skill Plan</button></div>
+        <div id="skillStatus" class="status" aria-live="polite">Ready. I-enable ang skills na gusto mong gamitin, pagkatapos ay Build Skill Plan.</div>
+        <div id="skillOutput" class="skill-output hidden" aria-live="polite"></div>
+      </section>
       <div class="row">
         <div class="field"><label for="action">Animation skills / character actions</label><select id="action"><option value="talk">Talk / explain</option><option value="wave">Wave hello</option><option value="walk">Walk</option><option value="run">Run in place</option><option value="jump">Jump excitedly</option><option value="point">Point excitedly</option><option value="dance">Dance</option><option value="clap">Clap hands</option><option value="laugh">Laugh</option><option value="cheer">Cheer / celebrate</option><option value="think">Think / look around</option><option value="bow">Bow politely</option><option value="surprise">Surprised reaction</option></select></div>
         <div class="field"><label for="duration">Animation length (maximum 3 minutes)</label><select id="duration"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option><option value="90">1 minute 30 seconds</option><option value="120">2 minutes</option><option value="150">2 minutes 30 seconds</option><option value="180">3 minutes</option></select></div>
@@ -192,7 +213,7 @@ WHITE: Wow! That is huge!</textarea>
       <div class="status" id="resultInfo">Your local scene preview will appear here.</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <h2>How it works</h2>
-      <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and dialogue/captions.<br>3. Choose a character set, background and props.<br>4. Choose a visual style and character action.<br>5. Optionally upload audio and paste its transcript.<br>6. Preview in vertical 9:16 format; play, pause, resume or stop.<br>7. Export your WebM video file (up to 3 minutes).</p>
+      <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and dialogue/captions.<br>3. Choose a character set, background and props.<br>4. Enable Character Consistency, Storyboard and/or Animation & Motion, then Build Skill Plan.<br>5. Review the scene breakdown and choose any final action.<br>6. Optionally upload audio and paste its transcript.<br>7. Preview in vertical 9:16 format; play, pause, resume or stop.<br>8. Export your WebM video file (up to 3 minutes).</p>
       <p class="hint"><strong>Local beta:</strong> Animation is rendered in your browser. No fal.ai request or per-video API charge is made. Maximum export duration is 3 minutes. Export format is WebM (not MP4); playback and export support depend on your browser. Supabase sign-in and owner verification remain enabled.</p>
     </aside>
   </section>
@@ -246,7 +267,7 @@ WHITE: Wow! That is huge!</textarea>
     $("signOut").classList.toggle("hidden", !user);
     $("authCard").classList.add("hidden");
 
-    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration", "visualStyle", "characterSet", "backgroundSet", "sceneProps", "extraProp", "generationMode", "referenceImage"];
+    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration", "visualStyle", "characterSet", "backgroundSet", "sceneProps", "extraProp", "generationMode", "referenceImage", "skillConsistency", "skillStoryboard", "skillMotion", "buildSkills"];
     ownerControls.forEach(id => { $(id).disabled = !isOwner; });
 
     if (!user) {
@@ -396,6 +417,85 @@ WHITE: Wow! That is huge!</textarea>
     } catch (error) {
       message("jobStatus", "Sign out failed: " + error.message, "bad");
     }
+  });
+
+
+  const skillActionWords = [
+    {re:/\b(wave|hello|greet)\b/i, action:"wave", label:"wave hello"},
+    {re:/\b(walk|enter|approach|explore)\b/i, action:"walk", label:"walk naturally"},
+    {re:/\b(run|rush|hurry)\b/i, action:"run", label:"run"},
+    {re:/\b(jump|leap)\b/i, action:"jump", label:"jump excitedly"},
+    {re:/\b(point|show|discover|find)\b/i, action:"point", label:"point / show"},
+    {re:/\b(dance)\b/i, action:"dance", label:"dance"},
+    {re:/\b(clap)\b/i, action:"clap", label:"clap hands"},
+    {re:/\b(laugh|giggle)\b/i, action:"laugh", label:"laugh"},
+    {re:/\b(cheer|celebrate)\b/i, action:"cheer", label:"celebrate"},
+    {re:/\b(think|wonder|look)\b/i, action:"think", label:"look around / think"},
+    {re:/\b(surpris|wow|astonish|shocked)\b/i, action:"surprise", label:"surprised reaction"},
+    {re:/\b(talk|say|speak|explain)\b/i, action:"talk", label:"talk / explain"}
+  ];
+
+  function buildAnimoraSkillPlan() {
+    if (!isOwner) {
+      message("skillStatus", "Mag-sign in gamit ang authorized owner account para magamit ang Skills.", "bad");
+      return;
+    }
+    const useConsistency = $("skillConsistency").checked;
+    const useStoryboard = $("skillStoryboard").checked;
+    const useMotion = $("skillMotion").checked;
+    if (!useConsistency && !useStoryboard && !useMotion) {
+      message("skillStatus", "Pumili ng kahit isang skill muna.", "bad");
+      return;
+    }
+    const raw = $("prompt").value.trim();
+    if (raw.length < 10) {
+      message("skillStatus", "Maglagay muna ng scene prompt na may sapat na detalye.", "bad");
+      return;
+    }
+    const chars = $("characterSet").selectedOptions[0]?.textContent || "RED & WHITE";
+    const style = $("visualStyle").value;
+    const background = $("backgroundSet").selectedOptions[0]?.textContent || "Sunny Farm";
+    const sentences = raw.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(Boolean);
+    const chunks = [];
+    const maxScenes = Math.min(8, Math.max(1, sentences.length));
+    if (useStoryboard) {
+      sentences.slice(0,maxScenes).forEach((line,i)=>chunks.push(line));
+      if (!chunks.length) chunks.push(raw);
+    } else chunks.push(raw);
+    const output = $("skillOutput");
+    output.replaceChildren();
+    const add = (tag, text) => { const el=document.createElement(tag); el.textContent=text; output.appendChild(el); return el; };
+    add("h3","Character Consistency");
+    add("p",useConsistency
+      ? `Identity lock for this plan: ${chars}. Keep the selected character set, recognizable names, clothing palette and proportions consistent across every scene. Visual style: ${style}.`
+      : "Disabled — character identity consistency is not applied by this skill plan.");
+    add("h3","Storyboard");
+    if (useStoryboard) {
+      const list=add("ol","");
+      chunks.forEach((line,i)=>{const li=document.createElement("li");li.textContent=`Scene ${i+1}: ${line}`;list.appendChild(li);});
+      add("p",`Setting continuity: ${background}. Scene order follows the prompt. No new story events are invented.`);
+    } else add("p","Disabled — the complete prompt will remain one scene.");
+    add("h3","Animation & Motion");
+    if (useMotion) {
+      const list=add("ol","");
+      chunks.forEach((line,i)=>{
+        const found=skillActionWords.find(x=>x.re.test(line));
+        const chosen=found || {action:$("action").value,label:$("action").selectedOptions[0]?.textContent || "talk / explain"};
+        const li=document.createElement("li");
+        li.textContent=`Scene ${i+1}: ${chosen.label}; use readable body language, natural timing and an expression that matches the sentence.`;
+        list.appendChild(li);
+      });
+      add("p","Camera suggestion: use a wide establishing view, then medium shots for actions and close-ups for important reactions. These are planning notes; the local 2D renderer may not reproduce every motion or camera instruction.");
+      const primary=skillActionWords.find(x=>x.re.test(raw));
+      if(primary) $("action").value=primary.action;
+    } else add("p","Disabled — use the action selected in the Animation skills menu.");
+    output.classList.remove("hidden");
+    message("skillStatus","Skill plan created. Review the scene breakdown, then build your local preview.", "good");
+  }
+
+  $("buildSkills").addEventListener("click", buildAnimoraSkillPlan);
+  ["prompt","characterSet","visualStyle","backgroundSet","action"].forEach(id=>{
+    $(id).addEventListener("change",()=>{ if(!$("skillOutput").classList.contains("hidden")) message("skillStatus","May nabagong input. Pindutin ulit ang Build Skill Plan para i-update.", ""); });
   });
 
   const canvas = $("animCanvas");
