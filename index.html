@@ -34,7 +34,7 @@
     .authbar{display:flex;gap:8px;align-items:center}.authbar span{font-size:12px;color:#e9d8c8}
     .hidden{display:none!important}.hint{font-size:12px;color:var(--muted);line-height:1.5}
     footer{text-align:center;padding:28px 20px 40px;color:#88796d;font-size:12px}
-    @media(max-width:760px){.grid{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.row{grid-template-columns:1fr}header{padding:15px 18px}.authbar{flex-wrap:wrap;justify-content:end}}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.row{grid-template-columns:1fr}header{padding:15px 18px}.authbar{flex-wrap:wrap;justify-content:end}.preview{max-width:100%;max-height:76vh!important;margin:0 auto}}
   </style>
 </head>
 <body>
@@ -48,7 +48,7 @@
 </header>
 <main class="wrap">
   <section class="hero">
-    <div><h1>Your personal animation workspace.</h1><p>Plan scenes, write dialogue, add your own narration, preview a locally rendered cartoon, and export your work. The studio is being prepared for a future AI animation engine.</p></div>
+    <div><h1>Your personal animation workspace.</h1><p>Create vertical 9:16 cartoon scenes, choose character actions, add your own narration, preview the animation, and export your work.</p></div>
     <div class="pill">PERSONAL FREE BETA · OWNER-ONLY GENERATION</div>
   </section>
 
@@ -73,7 +73,7 @@
       <div class="field">
         <label for="visualStyle">Target animation style</label>
         <select id="visualStyle"><option value="3D Cartoon Movie" selected>3D Cartoon Movie · Default target</option><option value="3D Anime">3D Anime</option><option value="2D Cartoon">2D Cartoon</option><option value="Storybook Animation">Storybook Animation</option><option value="Cinematic 3D">Cinematic 3D</option></select>
-        <p class="hint">Style selection records your creative direction. The current browser renderer below still produces a simple 2D preview; true 3D/AI generation requires a compatible generation engine.</p>
+        <p class="hint">Choose a visual direction and an animation skill. This local browser renderer creates a simple 2D preview in portrait 9:16 format; true AI/3D generation requires a connected generation engine.</p>
       </div>
       <div class="field">
         <label for="prompt">Scene prompt / dialogue notes</label>
@@ -86,7 +86,7 @@ WHITE: Wow! That is huge!</textarea>
         <p class="hint">This text will appear in the cartoon video. You can edit it before generating or exporting.</p>
       </div>
       <div class="row">
-        <div class="field"><label for="action">Character action</label><select id="action"><option value="talk">Talk / explain</option><option value="wave">Wave</option><option value="walk">Walk in place</option><option value="point">Point excitedly</option><option value="dance">Dance</option><option value="surprise">Surprised reaction</option></select></div>
+        <div class="field"><label for="action">Animation skills / character actions</label><select id="action"><option value="talk">Talk / explain</option><option value="wave">Wave hello</option><option value="walk">Walk</option><option value="run">Run in place</option><option value="jump">Jump excitedly</option><option value="point">Point excitedly</option><option value="dance">Dance</option><option value="clap">Clap hands</option><option value="laugh">Laugh</option><option value="cheer">Cheer / celebrate</option><option value="think">Think / look around</option><option value="bow">Bow politely</option><option value="surprise">Surprised reaction</option></select></div>
         <div class="field"><label for="duration">Animation length (maximum 3 minutes)</label><select id="duration"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option><option value="90">1 minute 30 seconds</option><option value="120">2 minutes</option><option value="150">2 minutes 30 seconds</option><option value="180">3 minutes</option></select></div>
       </div>
       <div class="field">
@@ -100,13 +100,13 @@ WHITE: Wow! That is huge!</textarea>
         <button id="pauseScene" type="button" class="secondary" disabled>Pause</button>
         <button id="resumeScene" type="button" class="secondary" disabled>Resume</button>
       </div>
-      <p class="hint">Local preview mode: the browser draws simple original 2D characters. Audio can play with the preview and drive basic mouth movement, but speech is not understood and new AI artwork or true 3D animation is not generated yet.</p>
+      <p class="hint">Local preview mode: the browser draws original simple 2D characters in a vertical 9:16 frame. Choose from talking, walking, running, jumping, clapping, laughing, cheering, dancing and other actions. Audio can play with the preview, but speech is not understood and this local renderer does not create AI artwork or true 3D animation.</p>
       <div id="jobStatus" class="status" aria-live="polite">Sign in with the owner account to use the studio.</div>
     </div>
 
     <aside class="card">
       <h2>02 · Scene Preview & Export</h2>
-      <div id="preview" class="preview" style="aspect-ratio:16/9;max-height:none;padding:0"><canvas id="animCanvas" width="960" height="540" style="width:100%;height:100%;object-fit:contain"></canvas></div>
+      <div id="preview" class="preview" style="aspect-ratio:9/16;max-height:680px;padding:0"><canvas id="animCanvas" width="540" height="960" style="width:100%;height:100%;object-fit:contain"></canvas></div>
       <div class="actions">
         <button id="exportVideo" type="button" disabled>Export preview (WebM)</button>
         <button id="pauseScene2" type="button" class="secondary" disabled>Pause</button>
@@ -116,7 +116,7 @@ WHITE: Wow! That is huge!</textarea>
       <div class="status" id="resultInfo">Your local scene preview will appear here.</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <h2>How it works</h2>
-      <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and on-screen dialogue/captions.<br>3. Choose an action and a duration up to 3 minutes.<br>4. Optionally upload your own dialogue audio.<br>5. Play, pause, resume or stop the preview.<br>6. Export your WebM video file.</p>
+      <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and on-screen dialogue/captions.<br>3. Choose a visual style and character animation skill.<br>4. Optionally upload your own dialogue audio.<br>5. Preview in vertical 9:16 format; play, pause, resume or stop.<br>6. Export your WebM video file (up to 3 minutes).</p>
       <p class="hint"><strong>Local beta:</strong> Animation is rendered in your browser. No fal.ai request or per-video API charge is made. Maximum export duration is 3 minutes. Export format is WebM (not MP4); playback and export support depend on your browser. Supabase sign-in and owner verification remain enabled.</p>
     </aside>
   </section>
@@ -342,11 +342,12 @@ WHITE: Wow! That is huge!</textarea>
     ctx.fillStyle=fill; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
   }
   function drawCharacter(x,y,shirt,phase,action,isWhite) {
-    const bob = action === "walk" || action === "dance" ? Math.sin(phase*5+(isWhite?1:0))*10 : Math.sin(phase*2+(isWhite?1:0))*3;
+    const moving = ["walk","run","dance","jump","cheer"].includes(action);
+    const bob = action === "jump" ? Math.abs(Math.sin(phase*4+(isWhite?1:0)))*-42 : moving ? Math.sin(phase*(action==="run"?9:5)+(isWhite?1:0))*10 : Math.sin(phase*2+(isWhite?1:0))*3;
     const cy=y+bob;
     // legs
     ctx.strokeStyle="#30251f";ctx.lineWidth=15;ctx.lineCap="round";
-    const step=(action==="walk"||action==="dance")?Math.sin(phase*5+(isWhite?1:0))*17:0;
+    const step=(action==="walk"||action==="dance"||action==="run")?Math.sin(phase*(action==="run"?9:5)+(isWhite?1:0))*(action==="run"?25:17):0;
     ctx.beginPath();ctx.moveTo(x-17,cy+105);ctx.lineTo(x-20+step,cy+158);ctx.moveTo(x+17,cy+105);ctx.lineTo(x+20-step,cy+158);ctx.stroke();
     // shorts
     roundedRect(x-43,cy+83,86,40,12,"#252a31");
@@ -355,8 +356,15 @@ WHITE: Wow! That is huge!</textarea>
     // arms
     ctx.strokeStyle=shirt;ctx.lineWidth=19;ctx.lineCap="round";
     ctx.beginPath();
-    if(action==="wave" || (action==="point"&&!isWhite)){
-      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-66,cy+62);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+65,cy-30+Math.sin(phase*6)*7);
+    if(action==="wave" || action==="cheer" || (action==="point"&&!isWhite)){
+      if(action==="cheer"){ctx.moveTo(x-42,cy+25);ctx.lineTo(x-72,cy-28);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+72,cy-28);}else{ctx.moveTo(x-42,cy+25);ctx.lineTo(x-66,cy+62);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+65,cy-30+Math.sin(phase*6)*7);}
+    } else if(action==="clap"){
+      const clap=Math.abs(Math.sin(phase*5))*18;
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-12-clap,cy+38);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+12+clap,cy+38);
+    } else if(action==="think"){
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-62,cy+5);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+18,cy-5);
+    } else if(action==="bow"){
+      ctx.moveTo(x-42,cy+25);ctx.lineTo(x-58,cy+72);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+58,cy+72);
     } else if(action==="surprise"&&isWhite){
       ctx.moveTo(x-42,cy+25);ctx.lineTo(x-68,cy-2);ctx.moveTo(x+42,cy+25);ctx.lineTo(x+68,cy-2);
     } else {
@@ -367,34 +375,68 @@ WHITE: Wow! That is huge!</textarea>
     ctx.fillStyle="#f0bd91";ctx.beginPath();ctx.arc(x,cy-28,48,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#30251f";ctx.beginPath();ctx.arc(x-17,cy-35,5,0,Math.PI*2);ctx.arc(x+17,cy-35,5,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle="#7d3d32";ctx.lineWidth=4;ctx.beginPath();
-    if(action==="surprise"&&isWhite){ctx.arc(x,cy-10,9,0,Math.PI*2);}else if(audioLevel>.035 || action==="talk"){ctx.ellipse(x,cy-8,9,5+audioLevel*50,0,0,Math.PI*2);}else{ctx.arc(x,cy-14,13,.15,Math.PI-.15);}
+    if(action==="surprise"&&isWhite){ctx.arc(x,cy-10,9,0,Math.PI*2);}else if(action==="laugh"){ctx.arc(x,cy-9,12,0,Math.PI);}else if(audioLevel>.035 || action==="talk"){ctx.ellipse(x,cy-8,9,5+audioLevel*50,0,0,Math.PI*2);}else{ctx.arc(x,cy-14,13,.15,Math.PI-.15);}
     ctx.stroke();
     // name tag
     ctx.fillStyle="#fffdf8";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(isWhite?"WHITE":"RED",x,cy+190);
   }
   function drawScene(t) {
     const w=canvas.width,h=canvas.height;
-    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#8ed7f2");sky.addColorStop(1,"#e7f6d5");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-    // sun and clouds
-    ctx.fillStyle="#ffe08a";ctx.beginPath();ctx.arc(820,85,48,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#fff";for(const [cx,cy] of [[160,100],[420,70],[650,145]]){ctx.beginPath();ctx.arc(cx,cy,28,0,Math.PI*2);ctx.arc(cx+30,cy-10,34,0,Math.PI*2);ctx.arc(cx+65,cy,25,0,Math.PI*2);ctx.fill();}
-    // hills and field
-    ctx.fillStyle="#79b96a";ctx.beginPath();ctx.moveTo(0,320);ctx.quadraticCurveTo(220,180,440,320);ctx.quadraticCurveTo(700,170,960,300);ctx.lineTo(960,540);ctx.lineTo(0,540);ctx.fill();
-    ctx.fillStyle="#4f934d";ctx.fillRect(0,390,w,150);
-    // cassava plant
-    ctx.strokeStyle="#72512e";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(480,405);ctx.lineTo(480,245);ctx.stroke();
-    for(let i=0;i<7;i++){let a=-Math.PI/2+i*Math.PI*2/7;ctx.fillStyle="#287a43";ctx.beginPath();ctx.ellipse(480+Math.cos(a)*70,270+Math.sin(a)*55,24,55,a,0,Math.PI*2);ctx.fill();}
-    ctx.fillStyle="#fff7e8";ctx.font="bold 27px Arial";ctx.textAlign="center";ctx.fillText("A SUNNY DAY ON THE FARM",480,42);
+    // Portrait 9:16 composition.
+    const sky=ctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,"#8ed7f2");sky.addColorStop(.58,"#e7f6d5");sky.addColorStop(1,"#b4d98a");
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+
+    // Sun and soft clouds.
+    ctx.fillStyle="#ffe08a";ctx.beginPath();ctx.arc(440,115,48,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";
+    for(const [cx,cy] of [[75,145],[245,95],[365,205]]){
+      ctx.beginPath();ctx.arc(cx,cy,23,0,Math.PI*2);ctx.arc(cx+27,cy-8,28,0,Math.PI*2);ctx.arc(cx+52,cy,21,0,Math.PI*2);ctx.fill();
+    }
+
+    // Layered hills and farm field.
+    ctx.fillStyle="#79b96a";ctx.beginPath();ctx.moveTo(0,440);ctx.quadraticCurveTo(120,335,270,440);ctx.quadraticCurveTo(410,330,540,425);ctx.lineTo(540,960);ctx.lineTo(0,960);ctx.fill();
+    ctx.fillStyle="#4f934d";ctx.fillRect(0,650,w,310);
+    for(let i=0;i<9;i++){
+      const x=22+i*64;
+      ctx.strokeStyle="#397b3d";ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(x,760);ctx.lineTo(x-12,720);ctx.moveTo(x,760);ctx.lineTo(x+13,725);ctx.stroke();
+    }
+
+    // Giant cassava plant, placed above the characters.
+    ctx.strokeStyle="#72512e";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(270,440);ctx.lineTo(270,280);ctx.stroke();
+    for(let i=0;i<7;i++){
+      const a=-Math.PI/2+i*Math.PI*2/7;
+      ctx.fillStyle="#287a43";ctx.beginPath();
+      ctx.ellipse(270+Math.cos(a)*62,310+Math.sin(a)*48,20,48,a,0,Math.PI*2);ctx.fill();
+    }
+    ctx.fillStyle="#fff7e8";ctx.font="bold 20px Arial";ctx.textAlign="center";
+    ctx.fillText("A SUNNY DAY ON THE FARM",270,45);
+
     const action=$("action").value;
-    drawCharacter(290,270,"#d83e37",t,action,false);
-    drawCharacter(680,270,"#f4f1e9",t,action,true);
-    ctx.fillStyle="#fff";ctx.font="18px Arial";ctx.textAlign="center";
-    const title=$("storyTitle").value.trim();if(title)ctx.fillText(title.slice(0,55),480,515);
-    // Render user-authored dialogue/captions as part of the recorded video.
+    drawCharacter(155,520,"#d83e37",t,action,false);
+    drawCharacter(385,520,"#f4f1e9",t,action,true);
+
+    // Title and readable caption panel.
+    const title=$("storyTitle").value.trim();
+    if(title){
+      ctx.fillStyle="#fff";ctx.font="bold 17px Arial";ctx.textAlign="center";
+      ctx.fillText(title.slice(0,42),270,910);
+    }
     const caption=$("sceneText").value.trim();
     if(caption){
-      const lines=caption.split(/\r?\n/).flatMap(line=>{const words=line.split(/\s+/);const out=[];let cur="";for(const word of words){const test=cur?cur+" "+word:word;if(test.length>58&&cur){out.push(cur);cur=word;}else cur=test;}if(cur)out.push(cur);return out;}).slice(0,4);
-      const boxH=24+lines.length*27;roundedRect(80,430-boxH,800,boxH,14,"rgba(28,20,16,.78)");ctx.fillStyle="#fffdf8";ctx.font="bold 21px Arial";ctx.textAlign="center";lines.forEach((line,i)=>ctx.fillText(line,480,430-boxH+35+i*27));
+      const lines=caption.split(/\r?\n/).flatMap(line=>{
+        const words=line.split(/\s+/),out=[];let cur="";
+        for(const word of words){
+          const test=cur?cur+" "+word:word;
+          if(test.length> 35 && cur){out.push(cur);cur=word;}else cur=test;
+        }
+        if(cur)out.push(cur);return out;
+      }).slice(0,4);
+      const boxW=480,boxH=22+lines.length*25,boxY=755-boxH;
+      roundedRect(30,boxY,boxW,boxH,13,"rgba(28,20,16,.82)");
+      ctx.fillStyle="#fffdf8";ctx.font="bold 16px Arial";ctx.textAlign="center";
+      lines.forEach((line,i)=>ctx.fillText(line,270,boxY+29+i*25));
     }
   }
   function updatePlaybackButtons(){
