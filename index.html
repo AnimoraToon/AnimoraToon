@@ -85,6 +85,13 @@
 WHITE: Wow! That is huge!</textarea>
         <p class="hint">This text will appear in the cartoon video. You can edit it before generating or exporting.</p>
       </div>
+      <div class="field">
+        <label for="dialogueTranscript">Audio transcript / spoken dialogue (free)</label>
+        <textarea id="dialogueTranscript" maxlength="3000" placeholder="I-type rito ang naririnig sa audio. Halimbawa: RED: Tingnan mo ang malaking halaman! WHITE: Wow, ang laki!"></textarea>
+        <div class="actions"><button id="analyzeDialogue" type="button" class="secondary">Analyze dialogue (free)</button></div>
+        <p class="hint">Hindi pa nito awtomatikong kinikilala ang boses. Ikaw muna ang maglalagay o magko-correct ng transcript. Susuriin nito ang mga salita at pipili ng basic action at expression.</p>
+        <div id="dialogueAnalysis" class="status" aria-live="polite"></div>
+      </div>
       <div class="row">
         <div class="field"><label for="action">Animation skills / character actions</label><select id="action"><option value="talk">Talk / explain</option><option value="wave">Wave hello</option><option value="walk">Walk</option><option value="run">Run in place</option><option value="jump">Jump excitedly</option><option value="point">Point excitedly</option><option value="dance">Dance</option><option value="clap">Clap hands</option><option value="laugh">Laugh</option><option value="cheer">Cheer / celebrate</option><option value="think">Think / look around</option><option value="bow">Bow politely</option><option value="surprise">Surprised reaction</option></select></div>
         <div class="field"><label for="duration">Animation length (maximum 3 minutes)</label><select id="duration"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option><option value="90">1 minute 30 seconds</option><option value="120">2 minutes</option><option value="150">2 minutes 30 seconds</option><option value="180">3 minutes</option></select></div>
@@ -100,7 +107,7 @@ WHITE: Wow! That is huge!</textarea>
         <button id="pauseScene" type="button" class="secondary" disabled>Pause</button>
         <button id="resumeScene" type="button" class="secondary" disabled>Resume</button>
       </div>
-      <p class="hint">Local preview mode: the browser draws original simple 2D characters in a vertical 9:16 frame. Choose from talking, walking, running, jumping, clapping, laughing, cheering, dancing and other actions. Audio can play with the preview, but speech is not understood and this local renderer does not create AI artwork or true 3D animation.</p>
+      <p class="hint">Local preview mode: the browser draws original simple 2D characters in a vertical 9:16 frame. Paste your audio transcript and use Analyze dialogue to select a basic action from the words and emotion cues. Audio playback is synchronized with the preview, but automatic speech recognition is not connected yet. This renderer does not create AI artwork or true 3D animation.</p>
       <div id="jobStatus" class="status" aria-live="polite">Sign in with the owner account to use the studio.</div>
     </div>
 
@@ -116,7 +123,7 @@ WHITE: Wow! That is huge!</textarea>
       <div class="status" id="resultInfo">Your local scene preview will appear here.</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <h2>How it works</h2>
-      <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and on-screen dialogue/captions.<br>3. Choose a visual style and character animation skill.<br>4. Optionally upload your own dialogue audio.<br>5. Preview in vertical 9:16 format; play, pause, resume or stop.<br>6. Export your WebM video file (up to 3 minutes).</p>
+      <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and on-screen dialogue/captions.<br>3. Choose a visual style and character animation skill.<br>4. Optionally upload your own dialogue audio and paste its transcript.<br>5. Press Analyze dialogue to choose a basic action from keyword cues.<br>6. Preview in vertical 9:16 format; play, pause, resume or stop.<br>7. Export your WebM video file (up to 3 minutes).</p>
       <p class="hint"><strong>Local beta:</strong> Animation is rendered in your browser. No fal.ai request or per-video API charge is made. Maximum export duration is 3 minutes. Export format is WebM (not MP4); playback and export support depend on your browser. Supabase sign-in and owner verification remain enabled.</p>
     </aside>
   </section>
@@ -474,6 +481,41 @@ WHITE: Wow! That is huge!</textarea>
     audioObjectUrl=URL.createObjectURL(file);audioEl.src=audioObjectUrl;audioEl.classList.remove("hidden");
     message("jobStatus","Audio loaded. It will play with the animation preview.","good");
   });
+  // Free, on-device keyword analysis. This does not upload audio or call a paid AI service.
+  $("analyzeDialogue").addEventListener("click",()=>{
+    const transcript=$("dialogueTranscript").value.trim();
+    if(!transcript){
+      message("dialogueAnalysis","Ilagay muna ang transcript o mga salitang naririnig sa audio.","bad");
+      return;
+    }
+    const text=transcript.toLowerCase();
+    const rules=[
+      {action:"surprise",words:["wow","gulat","nagulat","surprise","what","huh","talaga ba"]},
+      {action:"laugh",words:["haha","hahaha","laugh","tawa","nakakatawa","funny"]},
+      {action:"cheer",words:["yehey","hurrah","congratulations","panalo","tagumpay","celebrate","hooray"]},
+      {action:"clap",words:["palakpak","clap","bravo","well done"]},
+      {action:"dance",words:["sayaw","dance","sumayaw","music","party"]},
+      {action:"jump",words:["talon","jump","excited","excited ako","yehey"]},
+      {action:"run",words:["takbo","run","habol","tumakbo"]},
+      {action:"walk",words:["lakad","walk","pumunta","lumakad"]},
+      {action:"point",words:["tingnan","look at","ito","diyan","doon","point","ituturo"]},
+      {action:"wave",words:["hello","hi","kumusta","goodbye","paalam","wave"]},
+      {action:"think",words:["isip","hmm","maybe","siguro","iniisip","think"]},
+      {action:"bow",words:["salamat","thank you","paumanhin","sorry","pagbati"]}
+    ];
+    let chosen="talk";
+    for(const rule of rules){
+      if(rule.words.some(word=>text.includes(word))){chosen=rule.action;break;}
+    }
+    $("action").value=chosen;
+    // Use transcript as visible captions when the caption box is empty.
+    if(!$("sceneText").value.trim()) $("sceneText").value=transcript;
+    drawScene(sceneElapsed);
+    const actionLabel=$("action").selectedOptions[0]?.textContent||chosen;
+    message("dialogueAnalysis","Pagsusuri tapos na. Napiling action: "+actionLabel+". Basic keyword matching ito; hindi pa nito nauunawaan ang buong konteksto o awtomatikong kinikilala ang nagsasalita.","good");
+    message("jobStatus","Dialogue analyzed locally. Napiling action: "+actionLabel+". Walang audio na ipinadala sa server.","good");
+  });
+
   $("generate").addEventListener("click",()=>{
     if(!currentUser||!isOwner){message("jobStatus","Only the verified owner can use this studio.","bad");return;}
     stopAnimation();sceneElapsed=0;drawScene(0);$("exportVideo").disabled=false;
