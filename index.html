@@ -30,6 +30,10 @@
     .preview{width:100%;aspect-ratio:9/16;max-height:430px;background:linear-gradient(145deg,#f0e4d7,#e5d0b9);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#826c59;text-align:center;padding:16px}
     .preview img,.preview video{width:100%;height:100%;object-fit:contain;background:#1b1714}.preview video{display:block;max-width:100%;max-height:100%;outline:none}.preview:has(video){padding:0;background:#1b1714}button:focus-visible,a:focus-visible{outline:3px solid #d6a56d;outline-offset:3px}
     .status{font-size:13px;color:var(--muted);line-height:1.55;margin-top:12px;min-height:38px}
+    .asset-library{border:1px solid var(--line);border-radius:16px;padding:17px;margin:18px 0;background:#fbf9fd}
+    .asset-library h2{margin-bottom:8px}
+    #sceneProps{min-height:150px}
+    #sceneProps option{padding:7px}
     .status.good{color:var(--green)}.status.bad{color:var(--red)}
     .authbar{display:flex;gap:8px;align-items:center}.authbar span{font-size:12px;color:#e9d8c8}
     .hidden{display:none!important}.hint{font-size:12px;color:var(--muted);line-height:1.5}
@@ -48,7 +52,7 @@
 </header>
 <main class="wrap">
   <section class="hero">
-    <div><h1>Your personal animation workspace.</h1><p>Create vertical 9:16 cartoon scenes, choose character actions, add your own narration, preview the animation, and export your work.</p></div>
+    <div><h1>Your personal animation workspace.</h1><p>Create vertical 9:16 cartoon scenes, choose character sets, backgrounds, props and actions, add narration, preview and export your work.</p></div>
     <div class="pill">PERSONAL FREE BETA · OWNER-ONLY GENERATION</div>
   </section>
 
@@ -92,6 +96,54 @@ WHITE: Wow! That is huge!</textarea>
         <p class="hint">Hindi pa nito awtomatikong kinikilala ang boses. Ikaw muna ang maglalagay o magko-correct ng transcript. Susuriin nito ang mga salita at pipili ng basic action at expression.</p>
         <div id="dialogueAnalysis" class="status" aria-live="polite"></div>
       </div>
+      <section class="asset-library" aria-labelledby="assetHeading">
+        <h2 id="assetHeading">03 · Character & Asset Library</h2>
+        <p class="hint">Pumili ng characters, background, at mga bagay na isasama sa local scene preview.</p>
+        <div class="row">
+          <div class="field"><label for="characterSet">Character set</label>
+            <select id="characterSet">
+              <option value="redwhite" selected>RED & WHITE</option>
+              <option value="friends">Two Friends</option>
+              <option value="family">Family Characters</option>
+              <option value="fantasy">Fantasy Adventurers</option>
+              <option value="garden">Garden Helpers</option>
+            </select>
+          </div>
+          <div class="field"><label for="backgroundSet">Background / Nature</label>
+            <select id="backgroundSet">
+              <option value="farm" selected>Sunny Farm</option>
+              <option value="garden">Flower Garden</option>
+              <option value="forest">Green Forest</option>
+              <option value="river">River & Waterfall</option>
+              <option value="sunset">Sunset Meadow</option>
+              <option value="room">Cozy Living Room</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="sceneProps">Objects & decorations (multiple selection)</label>
+          <select id="sceneProps" multiple size="7" aria-describedby="propsHint">
+            <option value="flowers" selected>Flowers</option>
+            <option value="trees" selected>Trees & plants</option>
+            <option value="chair">Chair</option>
+            <option value="table">Table</option>
+            <option value="books">Books</option>
+            <option value="lamp">Lamp</option>
+            <option value="vase">Flower vase</option>
+            <option value="bench">Garden bench</option>
+            <option value="rocks">Rocks</option>
+            <option value="butterflies">Butterflies</option>
+            <option value="clouds" selected>Clouds</option>
+            <option value="cassava">Giant cassava plant</option>
+          </select>
+          <p id="propsHint" class="hint">Desktop: hold Ctrl (Windows) habang pumipili ng marami. Mobile: i-tap ang bawat item kung supported ng browser.</p>
+        </div>
+        <div class="field">
+          <label for="extraProp">Custom object label (optional)</label>
+          <input id="extraProp" maxlength="40" placeholder="Hal. basket, guitar, flower pot">
+        </div>
+        <div class="status" id="assetStatus" aria-live="polite">Pumili ng assets para makita sa preview.</div>
+      </section>
       <div class="row">
         <div class="field"><label for="action">Animation skills / character actions</label><select id="action"><option value="talk">Talk / explain</option><option value="wave">Wave hello</option><option value="walk">Walk</option><option value="run">Run in place</option><option value="jump">Jump excitedly</option><option value="point">Point excitedly</option><option value="dance">Dance</option><option value="clap">Clap hands</option><option value="laugh">Laugh</option><option value="cheer">Cheer / celebrate</option><option value="think">Think / look around</option><option value="bow">Bow politely</option><option value="surprise">Surprised reaction</option></select></div>
         <div class="field"><label for="duration">Animation length (maximum 3 minutes)</label><select id="duration"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option><option value="90">1 minute 30 seconds</option><option value="120">2 minutes</option><option value="150">2 minutes 30 seconds</option><option value="180">3 minutes</option></select></div>
@@ -123,7 +175,7 @@ WHITE: Wow! That is huge!</textarea>
       <div class="status" id="resultInfo">Your local scene preview will appear here.</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <h2>How it works</h2>
-      <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and on-screen dialogue/captions.<br>3. Choose a visual style and character animation skill.<br>4. Optionally upload your own dialogue audio and paste its transcript.<br>5. Press Analyze dialogue to choose a basic action from keyword cues.<br>6. Preview in vertical 9:16 format; play, pause, resume or stop.<br>7. Export your WebM video file (up to 3 minutes).</p>
+      <p class="hint">1. Sign in with the owner account.<br>2. Type your scene prompt and dialogue/captions.<br>3. Choose a character set, background and props.<br>4. Choose a visual style and character action.<br>5. Optionally upload audio and paste its transcript.<br>6. Preview in vertical 9:16 format; play, pause, resume or stop.<br>7. Export your WebM video file (up to 3 minutes).</p>
       <p class="hint"><strong>Local beta:</strong> Animation is rendered in your browser. No fal.ai request or per-video API charge is made. Maximum export duration is 3 minutes. Export format is WebM (not MP4); playback and export support depend on your browser. Supabase sign-in and owner verification remain enabled.</p>
     </aside>
   </section>
@@ -177,7 +229,7 @@ WHITE: Wow! That is huge!</textarea>
     $("signOut").classList.toggle("hidden", !user);
     $("authCard").classList.add("hidden");
 
-    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration", "visualStyle"];
+    const ownerControls = ["generate", "playScene", "pauseScene", "resumeScene", "pauseScene2", "resumeScene2", "exportVideo", "audioFile", "action", "prompt", "sceneText", "storyTitle", "duration", "visualStyle", "characterSet", "backgroundSet", "sceneProps", "extraProp"];
     ownerControls.forEach(id => { $(id).disabled = !isOwner; });
 
     if (!user) {
@@ -401,28 +453,57 @@ WHITE: Wow! That is huge!</textarea>
       ctx.beginPath();ctx.arc(cx,cy,23,0,Math.PI*2);ctx.arc(cx+27,cy-8,28,0,Math.PI*2);ctx.arc(cx+52,cy,21,0,Math.PI*2);ctx.fill();
     }
 
-    // Layered hills and farm field.
-    ctx.fillStyle="#79b96a";ctx.beginPath();ctx.moveTo(0,440);ctx.quadraticCurveTo(120,335,270,440);ctx.quadraticCurveTo(410,330,540,425);ctx.lineTo(540,960);ctx.lineTo(0,960);ctx.fill();
-    ctx.fillStyle="#4f934d";ctx.fillRect(0,650,w,310);
-    for(let i=0;i<9;i++){
-      const x=22+i*64;
-      ctx.strokeStyle="#397b3d";ctx.lineWidth=3;
-      ctx.beginPath();ctx.moveTo(x,760);ctx.lineTo(x-12,720);ctx.moveTo(x,760);ctx.lineTo(x+13,725);ctx.stroke();
+    const bg=$("backgroundSet")?.value || "farm";
+    const chosenProps=Array.from($("sceneProps")?.selectedOptions || []).map(o=>o.value);
+    const has=(name)=>chosenProps.includes(name);
+    // Choose a simple illustrated environment for the local preview.
+    if(bg==="room"){
+      ctx.fillStyle="#eadbc9";ctx.fillRect(0,390,w,570);
+      ctx.fillStyle="#c99e79";ctx.fillRect(0,690,w,270);
+      ctx.fillStyle="#b6d9ed";ctx.fillRect(55,120,170,210);
+      ctx.strokeStyle="#fff";ctx.lineWidth=10;ctx.strokeRect(55,120,170,210);
+      ctx.fillStyle="#f8e9c8";ctx.fillRect(250,390,290,300);
+    } else {
+      const ground=bg==="river"?"#6cae91":bg==="forest"?"#397b56":bg==="sunset"?"#bd9b70":bg==="garden"?"#83bd76":"#79b96a";
+      ctx.fillStyle=ground;ctx.beginPath();ctx.moveTo(0,440);ctx.quadraticCurveTo(120,335,270,440);ctx.quadraticCurveTo(410,330,540,425);ctx.lineTo(540,960);ctx.lineTo(0,960);ctx.fill();
+      ctx.fillStyle=bg==="river"?"#438fb5":bg==="sunset"?"#8c7652":"#4f934d";ctx.fillRect(0,650,w,310);
+      if(bg==="river"){ctx.fillStyle="#8ed8e8";ctx.beginPath();ctx.moveTo(210,440);ctx.quadraticCurveTo(290,600,210,960);ctx.lineTo(360,960);ctx.quadraticCurveTo(300,600,340,440);ctx.fill();}
+      if(bg==="forest"){for(let i=0;i<8;i++){const x=25+i*72;ctx.fillStyle="#72512e";ctx.fillRect(x,300,18,360);ctx.fillStyle="#236746";ctx.beginPath();ctx.arc(x+9,290,62,0,Math.PI*2);ctx.fill();}}
+      if(bg==="sunset"){const sun=ctx.createLinearGradient(0,0,0,500);sun.addColorStop(0,"#ef9c78");sun.addColorStop(1,"#f7d69b");ctx.fillStyle=sun;ctx.fillRect(0,0,w,500);}
     }
 
-    // Giant cassava plant, placed above the characters.
-    ctx.strokeStyle="#72512e";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(270,440);ctx.lineTo(270,280);ctx.stroke();
-    for(let i=0;i<7;i++){
-      const a=-Math.PI/2+i*Math.PI*2/7;
-      ctx.fillStyle="#287a43";ctx.beginPath();
-      ctx.ellipse(270+Math.cos(a)*62,310+Math.sin(a)*48,20,48,a,0,Math.PI*2);ctx.fill();
-    }
+    // Optional illustrated assets: flowers, plants, furniture and decorations.
+    const emoji=(symbol,x,y,size=42)=>{ctx.font=size+"px Arial";ctx.textAlign="center";ctx.fillText(symbol,x,y);};
+    if(has("flowers")){for(let i=0;i<10;i++){const x=24+i*54;emoji(i%2?"🌼":"🌸",x,650+(i%3)*38,34);}}
+    if(has("trees") && bg!=="forest"){emoji("🌳",55,470,100);emoji("🌳",485,465,100);}
+    if(has("chair")){emoji("🪑",85,770,82);}
+    if(has("table")){emoji("🪵",440,790,70);}
+    if(has("books")){emoji("📚",450,700,48);}
+    if(has("lamp")){emoji("🛋️",105,820,70);emoji("💡",445,560,48);}
+    if(has("vase")){emoji("🏺",450,820,58);emoji("💐",450,755,48);}
+    if(has("bench")){emoji("🪑",270,835,90);}
+    if(has("rocks")){emoji("🪨",45,900,42);emoji("🪨",490,900,42);}
+    if(has("butterflies")){emoji("🦋",120,350,35);emoji("🦋",420,410,35);}
+    if(has("cassava")){ctx.strokeStyle="#72512e";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(270,440);ctx.lineTo(270,280);ctx.stroke();for(let i=0;i<7;i++){const a=-Math.PI/2+i*Math.PI*2/7;ctx.fillStyle="#287a43";ctx.beginPath();ctx.ellipse(270+Math.cos(a)*62,310+Math.sin(a)*48,20,48,a,0,Math.PI*2);ctx.fill();}}
+    const custom=$("extraProp")?.value.trim();if(custom){ctx.fillStyle="#fff";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(custom.slice(0,24),270,620);}
     ctx.fillStyle="#fff7e8";ctx.font="bold 20px Arial";ctx.textAlign="center";
     ctx.fillText("A SUNNY DAY ON THE FARM",270,45);
 
     const action=$("action").value;
-    drawCharacter(155,520,"#d83e37",t,action,false);
-    drawCharacter(385,520,"#f4f1e9",t,action,true);
+    const characterSet=$("characterSet")?.value || "redwhite";
+    const palettes={
+      redwhite:{a:"#d83e37",b:"#f4f1e9",na:"RED",nb:"WHITE"},
+      friends:{a:"#3478c9",b:"#ef9ac2",na:"ALEX",nb:"MIA"},
+      family:{a:"#3c9b67",b:"#e5a34c",na:"PARENT",nb:"KID"},
+      fantasy:{a:"#7652b5",b:"#319eaa",na:"MAGE",nb:"RANGER"},
+      garden:{a:"#e47b42",b:"#6caa55",na:"GARDENER",nb:"HELPER"}
+    };
+    const palette=palettes[characterSet]||palettes.redwhite;
+    drawCharacter(155,520,palette.a,t,action,false);
+    drawCharacter(385,520,palette.b,t,action,true);
+    // Use selected character labels instead of fixed RED / WHITE labels.
+    ctx.fillStyle="#fffdf8";ctx.font="bold 16px Arial";ctx.textAlign="center";
+    ctx.fillText(palette.na,155,710);ctx.fillText(palette.nb,385,710);
 
     // Title and readable caption panel.
     const title=$("storyTitle").value.trim();
@@ -575,7 +656,14 @@ WHITE: Wow! That is huge!</textarea>
     drawScene(0);raf=requestAnimationFrame(recordFrame);
     message("jobStatus","Recording your animation for up to "+duration+" seconds. Keep this tab open until the download starts.","good");
   });
-  ["storyTitle","sceneText","action"].forEach(id=>$(id).addEventListener("input",()=>{if(!scenePlaying)drawScene(sceneElapsed);}));
+  ["storyTitle","sceneText","action","characterSet","backgroundSet","sceneProps","extraProp"].forEach(id=>{
+    const eventName=id==="extraProp"?"input":"change";
+    $(id).addEventListener(eventName,()=>{if(!scenePlaying)drawScene(sceneElapsed);});
+  });
+  $("sceneProps").addEventListener("change",()=>{
+    const count=$("sceneProps").selectedOptions.length;
+    message("assetStatus",count+" asset(s) selected. Makikita ang supported props sa local preview.","good");
+  });
   $("duration").addEventListener("change",()=>{if(sceneElapsed>Number($("duration").value)){sceneElapsed=0;drawScene(0);}});
   drawScene(0);updatePlaybackButtons();
 
